@@ -1,6 +1,7 @@
 # Kamera Timestamp
 
 Kamera web sederhana dengan stempel **waktu** + **lokasi (alamat lengkap)**.
+Bisa di-install seperti aplikasi di Chrome / Android.
 
 ## Fitur
 - Tampilan mirip kamera iPhone
@@ -10,25 +11,23 @@ Kamera web sederhana dengan stempel **waktu** + **lokasi (alamat lengkap)**.
 - Tombol Flash
 - Ganti kamera depan/belakang
 - Thumbnail foto terakhir
-- Simpan foto ke perangkat
-
-## Cara pakai
-1. Buka link GitHub Pages di bawah
-2. Izinkan akses **kamera** dan **lokasi**
-3. Ambil foto
-
-> **Catatan:** Karena ini web app, foto disimpan lewat download (biasanya masuk folder Download / Galeri di HP).
+- Bisa di-install (PWA)
 
 ## Live Demo
-Setelah GitHub Pages diaktifkan:
-
 **https://aksara-Labs.github.io/kamera-timestamp/**
 
-## Aktifkan GitHub Pages
+## Cara Install di Chrome (Android)
+1. Buka link di atas pakai **Chrome**
+2. Izinkan kamera & lokasi
+3. Di pojok kanan atas Chrome, tekan menu **⋮**
+4. Pilih **Install app** atau **Add to Home screen** / **Install**
+5. Konfirmasi → aplikasi akan muncul di home screen HP
+
+Setelah di-install, bisa dibuka seperti aplikasi biasa (tanpa browser bar).
+
+## Aktifkan GitHub Pages (kalau belum)
 1. Buka repository → **Settings**
 2. Menu kiri → **Pages**
 3. Source: **Deploy from a branch**
 4. Branch: `main` → folder `/ (root)`
-5. Klik Save
-
-Tunggu 1–2 menit, lalu buka link di atas.
+5. Save, tunggu 1–2 menit
