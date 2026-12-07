@@ -1,13 +1,20 @@
 {
   "name": "Kamera Timestamp",
   "short_name": "Kamera TS",
-  "description": "Kamera dengan timestamp waktu dan lokasi",
-  "start_url": "./",
+  "description": "Kamera dengan timestamp waktu dan lokasi untuk dokumentasi lapangan",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "portrait",
   "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "icons/icon-192.png",
       "sizes": "192x192",
