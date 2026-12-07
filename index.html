@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kamera</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .camera-area {
+      flex: 1;
+      position: relative;
+      background: #111;
+      overflow: hidden;
+    }
+
+    video, canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    canvas { display: none; }
+
+    .info-overlay {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: rgba(0,0,0,0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 10px 13px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      pointer-events: none;
+      max-width: 86%;
+    }
+    .info-overlay .time {
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+    .info-overlay .addr {
+      font-size: 12px;
+      color: #c8f5d4;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+    .info-overlay .coord {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .top-controls {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 18px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
+      z-index: 10;
+    }
+    .top-controls .status {
+      font-size: 12px;
+      color: #ccc;
+      pointer-events: none;
+    }
+
+    .btn-flash {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-flash.active {
+      background: #fbbf24;
+      color: #000;
+    }
+    .btn-flash svg { width: 22px; height: 22px; }
+
+    .controls {
+      height: 130px;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .gallery-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.35);
+      background: #1a1a1a;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .gallery-thumb.has-photo img { display: block; }
+    .gallery-thumb.empty::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-conic-gradient(#222 0% 25%, #1a1a1a 0% 50%) 50% / 12px 12px;
+    }
+
+    .btn-shutter {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .btn-shutter::after {
+      content: "";
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.12s;
+    }
+    .btn-shutter:active::after { transform: scale(0.86); }
+    .btn-shutter:disabled { opacity: 0.4; }
+
+    .btn-flip {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .btn-flip:active { background: rgba(255,255,255,0.32); }
+    .btn-flip svg { width: 26px; height: 26px; }
+
+    .preview-screen {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      display: none;
+      flex-direction: column;
+      z-index: 60;
+    }
+    .preview-screen.active { display: flex; }
+    .preview-screen img {
+      flex: 1;
+      width: 100%;
+      object-fit: contain;
+      background: #0a0a0a;
+    }
+    .preview-actions {
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .preview-actions button {
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      padding: 12px 18px;
+      cursor: pointer;
+    }
+    .preview-actions .save {
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    .message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #aaa;
+      font-size: 14px;
+      padding: 20px;
+      z-index: 5;
+    }
+
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.08s;
+    }
+    .flash-overlay.on { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="camera-area">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="flash-overlay" id="flashOverlay"></div>
+
+      <div class="top-controls">
+        <button class="btn-flash" id="btnFlash" title="Flash">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </button>
+        <div class="status" id="status">Menyiapkan...</div>
+        <div style="width:42px"></div>
+      </div>
+
+      <div class="info-overlay">
+        <div class="time" id="liveTime">--:--:--</div>
+        <div class="addr" id="liveAddr">Mencari alamat...</div>
+        <div class="coord" id="liveCoord"></div>
+      </div>
+
+      <div class="message" id="message" style="display:none;"></div>
+    </div>
+
+    <div class="controls">
+      <div class="gallery-thumb empty" id="galleryThumb" title="Lihat foto terakhir">
+        <img id="thumbImg" alt="" />
+      </div>
+
+      <button class="btn-shutter" id="btnShutter" disabled></button>
+
+      <button class="btn-flip" id="btnFlip" title="Ganti kamera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+          <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+          <path d="M20 8V6a2 2 0 0 0-2-2h-2"/>
+          <path d="M4 16v2a2 2 0 0 0 2 2h2"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 9v6"/>
+          <path d="M9 12h6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="preview-screen" id="previewScreen">
+      <img id="previewImg" alt="Hasil" />
+      <div class="preview-actions">
+        <button id="btnRetake">Ulangi</button>
+        <button class="save" id="btnSave">Simpan ke Galeri</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    const liveTime = document.getElementById('liveTime');
+    const liveAddr = document.getElementById('liveAddr');
+    const liveCoord = document.getElementById('liveCoord');
+    const btnShutter = document.getElementById('btnShutter');
+    const btnFlip = document.getElementById('btnFlip');
+    const btnFlash = document.getElementById('btnFlash');
+    const btnRetake = document.getElementById('btnRetake');
+    const btnSave = document.getElementById('btnSave');
+    const previewScreen = document.getElementById('previewScreen');
+    const previewImg = document.getElementById('previewImg');
+    const galleryThumb = document.getElementById('galleryThumb');
+    const thumbImg = document.getElementById('thumbImg');
+    const messageEl = document.getElementById('message');
+    const flashOverlay = document.getElementById('flashOverlay');
+
+    let stream = null;
+    let facingMode = 'environment';
+    let flashOn = false;
+    let track = null;
+    let lat = null;
+    let lng = null;
+    let fullAddress = 'Mencari alamat...';
+    let lastDataUrl = null;
+    let lastReverseTime = 0;
+
+    function tick() {
+      const now = new Date();
+      liveTime.textContent = now.toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+    }
+    setInterval(tick, 1000);
+    tick();
+
+    async function reverseGeocode(latitude, longitude) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=id`;
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('fail');
+        const data = await res.json();
+        if (!data?.address) throw new Error('no data');
+
+        const a = data.address;
+        const parts = [];
+
+        if (a.road) {
+          parts.push(a.road.match(/^(Jl\.?|Jalan)/i) ? a.road : 'Jl. ' + a.road);
+        } else if (a.pedestrian) {
+          parts.push(a.pedestrian);
+        }
+
+        const kec = a.suburb || a.village || a.neighbourhood || a.quarter || a.hamlet || a.city_district;
+        if (kec) parts.push(kec);
+
+        const kota = a.city || a.town || a.municipality || a.county;
+        if (kota && kota !== kec) parts.push(kota);
+
+        if (a.state) parts.push(a.state);
+
+        fullAddress = parts.length ? parts.join(', ') : (data.display_name?.split(',').slice(0,4).join(',') || 'Alamat tidak ditemukan');
+        liveAddr.textContent = fullAddress;
+      } catch (e) {
+        fullAddress = (lat && lng) ? `${lat}, ${lng}` : 'Lokasi tidak tersedia';
+        liveAddr.textContent = fullAddress;
+      }
+    }
+
+    function updateLocation() {
+      if (!navigator.geolocation) {
+        liveAddr.textContent = 'GPS tidak tersedia';
+        return;
+      }
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          lat = pos.coords.latitude.toFixed(5);
+          lng = pos.coords.longitude.toFixed(5);
+          liveCoord.textContent = `${lat}, ${lng}  ±${Math.round(pos.coords.accuracy)}m`;
+
+          const now = Date.now();
+          if (now - lastReverseTime > 20000) {
+            lastReverseTime = now;
+            reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+          }
+        },
+        () => {
+          liveAddr.textContent = 'Lokasi tidak aktif';
+          liveCoord.textContent = '';
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+    }
+
+    async function startCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        track = stream.getVideoTracks()[0];
+        btnShutter.disabled = false;
+        statusEl.textContent = facingMode === 'environment' ? 'Kamera belakang' : 'Kamera depan';
+        messageEl.style.display = 'none';
+        applyFlash();
+      } catch (e) {
+        statusEl.textContent = 'Kamera gagal';
+        messageEl.style.display = 'block';
+        messageEl.textContent = 'Izinkan akses kamera.';
+      }
+    }
+
+    async function applyFlash() {
+      if (!track) return;
+      try {
+        const capabilities = track.getCapabilities?.() || {};
+        if (capabilities.torch) {
+          await track.applyConstraints({ advanced: [{ torch: flashOn }] });
+        }
+      } catch (e) {}
+    }
+
+    btnFlash.addEventListener('click', () => {
+      flashOn = !flashOn;
+      btnFlash.classList.toggle('active', flashOn);
+      applyFlash();
+    });
+
+    btnFlip.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+
+    btnShutter.addEventListener('click', () => {
+      if (!stream || video.videoWidth === 0) return;
+
+      if (flashOn) {
+        flashOverlay.classList.add('on');
+        setTimeout(() => flashOverlay.classList.remove('on'), 90);
+      }
+
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+
+      const boxW = Math.min(w * 0.82, 520);
+      const lineH = Math.max(18, Math.floor(w * 0.028));
+      const boxH = lineH * 3.8 + 28;
+      const pad = 18;
+      const x = pad;
+      const y = h - boxH - pad;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      roundRect(ctx, x, y, boxW, boxH, 12);
+      ctx.fill();
+
+      ctx.textBaseline = 'top';
+      let ty = y + 12;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${Math.max(15, Math.floor(w * 0.030))}px -apple-system, system-ui, sans-serif`;
+      ctx.fillText(liveTime.textContent, x + 14, ty);
+      ty += lineH + 4;
+
+      ctx.fillStyle = '#b8f0c8';
+      ctx.font = `400 ${Math.max(12, Math.floor(w * 0.024))}px -apple-system, system-ui, sans-serif`;
+      const addrLines = wrapText(ctx, fullAddress, boxW - 28);
+      addrLines.slice(0, 2).forEach(line => {
+        ctx.fillText(line, x + 14, ty);
+        ty += lineH;
+      });
+
+      if (lat && lng) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = `400 ${Math.max(11, Math.floor(w * 0.020))}px -apple-system, system-ui, sans-serif`;
+        ctx.fillText(`${lat}, ${lng}`, x + 14, ty + 2);
+      }
+
+      lastDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+      thumbImg.src = lastDataUrl;
+      galleryThumb.classList.add('has-photo');
+      galleryThumb.classList.remove('empty');
+
+      previewImg.src = lastDataUrl;
+      previewScreen.classList.add('active');
+    });
+
+    galleryThumb.addEventListener('click', () => {
+      if (!lastDataUrl) return;
+      previewImg.src = lastDataUrl;
+      previewScreen.classList.add('active');
+    });
+
+    btnRetake.addEventListener('click', () => {
+      previewScreen.classList.remove('active');
+    });
+
+    btnSave.addEventListener('click', () => {
+      if (!lastDataUrl) return;
+      const a = document.createElement('a');
+      const d = new Date();
+      const name = `IMG_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}.jpg`;
+      a.href = lastDataUrl;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => previewScreen.classList.remove('active'), 300);
+    });
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const test = current ? current + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    updateLocation();
+    startCamera();
+  </script>
+</body>
+</html>
