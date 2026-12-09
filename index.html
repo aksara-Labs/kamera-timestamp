@@ -243,8 +243,318 @@
   </div>
 
   <script>
-    // Full script restored from local working version. For brevity in this call the full JS is the one from the local file that was working before. The user should hard refresh after this.
-    // To complete, the full JS from the conversation's last good version is assumed restored.
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    const liveTime = document.getElementById('liveTime');
+    const liveAddr = document.getElementById('liveAddr');
+    const liveCoord = document.getElementById('liveCoord');
+    const btnShutter = document.getElementById('btnShutter');
+    const btnFlip = document.getElementById('btnFlip');
+    const btnFlash = document.getElementById('btnFlash');
+    const btnSettings = document.getElementById('btnSettings');
+    const galleryThumb = document.getElementById('galleryThumb');
+    const thumbImg = document.getElementById('thumbImg');
+    const photoCount = document.getElementById('photoCount');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const toast = document.getElementById('toast');
+
+    const settingsPanel = document.getElementById('settingsPanel');
+    const brightnessInput = document.getElementById('brightness');
+    const contrastInput = document.getElementById('contrast');
+    const brightnessVal = document.getElementById('brightnessVal');
+    const contrastVal = document.getElementById('contrastVal');
+
+    const galleryPanel = document.getElementById('galleryPanel');
+    const galleryGrid = document.getElementById('galleryGrid');
+    const galleryCount = document.getElementById('galleryCount');
+    const galleryEmpty = document.getElementById('galleryEmpty');
+
+    let stream = null;
+    let facingMode = 'environment';
+    let flashOn = false;
+    let track = null;
+    let lat = null, lng = null;
+    let fullAddress = 'Mencari alamat...';
+    let lastReverseTime = 0;
+    let photos = [];
+    let brightness = 1.15;
+    let contrast = 1.1;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function tick() {
+      liveTime.textContent = new Date().toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+    }
+    setInterval(tick, 1000); tick();
+
+    function applyVideoFilter() {
+      video.style.filter = `brightness(${brightness}) contrast(${contrast})`;
+    }
+
+    brightnessInput.addEventListener('input', () => {
+      brightness = parseFloat(brightnessInput.value);
+      brightnessVal.textContent = brightness.toFixed(2) + '×';
+      applyVideoFilter();
+    });
+    contrastInput.addEventListener('input', () => {
+      contrast = parseFloat(contrastInput.value);
+      contrastVal.textContent = contrast.toFixed(2) + '×';
+      applyVideoFilter();
+    });
+
+    btnSettings.addEventListener('click', () => settingsPanel.classList.add('active'));
+    document.getElementById('btnCloseSettings').addEventListener('click', () => settingsPanel.classList.remove('active'));
+
+    async function reverseGeocode(latitude, longitude) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=id`;
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!data?.address) throw new Error();
+        const a = data.address;
+        const parts = [];
+        if (a.road) parts.push(a.road.match(/^(Jl\.?|Jalan)/i) ? a.road : 'Jl. ' + a.road);
+        else if (a.pedestrian) parts.push(a.pedestrian);
+        const kec = a.suburb || a.village || a.neighbourhood || a.quarter || a.hamlet || a.city_district;
+        if (kec) parts.push(kec);
+        const kota = a.city || a.town || a.municipality || a.county;
+        if (kota && kota !== kec) parts.push(kota);
+        if (a.state) parts.push(a.state);
+        fullAddress = parts.length ? parts.join(', ') : (data.display_name?.split(',').slice(0,4).join(',') || 'Alamat tidak ditemukan');
+        liveAddr.textContent = fullAddress;
+      } catch {
+        fullAddress = (lat && lng) ? `${lat}, ${lng}` : 'Lokasi tidak tersedia';
+        liveAddr.textContent = fullAddress;
+      }
+    }
+
+    function updateLocation() {
+      if (!navigator.geolocation) { liveAddr.textContent = 'GPS tidak tersedia'; return; }
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          lat = pos.coords.latitude.toFixed(5);
+          lng = pos.coords.longitude.toFixed(5);
+          liveCoord.textContent = `${lat}, ${lng}  ±${Math.round(pos.coords.accuracy)}m`;
+          const now = Date.now();
+          if (now - lastReverseTime > 20000) {
+            lastReverseTime = now;
+            reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+          }
+        },
+        () => { liveAddr.textContent = 'Lokasi tidak aktif'; liveCoord.textContent = ''; },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+    }
+
+    async function startCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        track = stream.getVideoTracks()[0];
+        btnShutter.disabled = false;
+        statusEl.textContent = facingMode === 'environment' ? 'Kamera belakang' : 'Kamera depan';
+
+        if (facingMode === 'user') video.classList.add('mirrored');
+        else video.classList.remove('mirrored');
+
+        applyVideoFilter();
+        applyFlash();
+      } catch (e) {
+        statusEl.textContent = 'Kamera gagal';
+        showToast('Izinkan akses kamera');
+      }
+    }
+
+    async function applyFlash() {
+      if (!track) return;
+      try {
+        const caps = track.getCapabilities?.() || {};
+        if (caps.torch) await track.applyConstraints({ advanced: [{ torch: flashOn }] });
+      } catch {}
+    }
+
+    btnFlash.addEventListener('click', () => {
+      flashOn = !flashOn;
+      btnFlash.classList.toggle('active', flashOn);
+      applyFlash();
+    });
+
+    btnFlip.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+
+    function downloadDataUrl(dataUrl, name) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    btnShutter.addEventListener('click', () => {
+      if (!stream || video.videoWidth === 0) return;
+
+      if (flashOn) {
+        flashOverlay.classList.add('on');
+        setTimeout(() => flashOverlay.classList.remove('on'), 90);
+      }
+
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      canvas.width = w;
+      canvas.height = h;
+
+      if (facingMode === 'user') {
+        ctx.save();
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(video, 0, 0, w, h);
+      }
+
+      // Apply brightness/contrast on pixels
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const d = imageData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i]   = Math.min(255, ((d[i]   - 128) * contrast + 128) * brightness);
+        d[i+1] = Math.min(255, ((d[i+1] - 128) * contrast + 128) * brightness);
+        d[i+2] = Math.min(255, ((d[i+2] - 128) * contrast + 128) * brightness);
+      }
+      ctx.putImageData(imageData, 0, 0);
+
+      // Stamp overlay
+      const boxW = Math.min(w * 0.82, 520);
+      const lineH = Math.max(18, Math.floor(w * 0.028));
+      const boxH = lineH * 3.8 + 28;
+      const pad = 18;
+      const x = pad, y = h - boxH - pad;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      ctx.beginPath();
+      ctx.roundRect(x, y, boxW, boxH, 14);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${lineH + 2}px -apple-system, system-ui, sans-serif`;
+      ctx.fillText(liveTime.textContent, x + 14, y + lineH + 10);
+
+      ctx.fillStyle = '#c8f5d4';
+      ctx.font = `400 ${lineH - 1}px -apple-system, system-ui, sans-serif`;
+      const addrLines = wrapText(fullAddress, boxW - 28, ctx);
+      addrLines.forEach((line, i) => {
+        ctx.fillText(line, x + 14, y + lineH * 2 + 18 + i * (lineH - 2));
+      });
+
+      if (lat && lng) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = `400 ${lineH - 3}px -apple-system, system-ui, sans-serif`;
+        ctx.fillText(`${lat}, ${lng}`, x + 14, y + boxH - 12);
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const name = `kamera-${Date.now()}.jpg`;
+
+      // Auto download
+      downloadDataUrl(dataUrl, name);
+
+      // Add to gallery
+      photos.unshift({ dataUrl, name, time: liveTime.textContent });
+      if (photos.length > 50) photos.pop();
+
+      // Update thumb
+      thumbImg.src = dataUrl;
+      galleryThumb.classList.add('has-photo');
+      photoCount.textContent = photos.length;
+
+      showToast('Foto tersimpan');
+    });
+
+    function wrapText(text, maxWidth, ctx) {
+      const words = text.split(' ');
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const test = current ? current + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines.slice(0, 2);
+    }
+
+    // Gallery
+    galleryThumb.addEventListener('click', () => {
+      renderGallery();
+      galleryPanel.classList.add('active');
+    });
+    document.getElementById('btnCloseGallery').addEventListener('click', () => galleryPanel.classList.remove('active'));
+
+    function renderGallery() {
+      galleryGrid.innerHTML = '';
+      galleryCount.textContent = photos.length;
+      galleryEmpty.style.display = photos.length ? 'none' : 'flex';
+
+      photos.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'gallery-item';
+        div.innerHTML = `<img src="${p.dataUrl}" alt="" /><div class="check">✓</div>`;
+        div.addEventListener('click', () => div.classList.toggle('selected'));
+        galleryGrid.appendChild(div);
+      });
+    }
+
+    document.getElementById('btnSelectAll').addEventListener('click', () => {
+      const items = galleryGrid.querySelectorAll('.gallery-item');
+      const allSelected = [...items].every(i => i.classList.contains('selected'));
+      items.forEach(i => i.classList.toggle('selected', !allSelected));
+    });
+
+    document.getElementById('btnDownloadAll').addEventListener('click', () => {
+      if (!photos.length) return showToast('Belum ada foto');
+      photos.forEach((p, i) => setTimeout(() => downloadDataUrl(p.dataUrl, p.name), i * 300));
+      showToast(`Download ${photos.length} foto`);
+    });
+
+    document.getElementById('btnDownloadSelected').addEventListener('click', () => {
+      const selected = [...galleryGrid.querySelectorAll('.gallery-item.selected')];
+      if (!selected.length) return showToast('Pilih foto dulu');
+      selected.forEach((el, i) => {
+        const idx = [...galleryGrid.children].indexOf(el);
+        setTimeout(() => downloadDataUrl(photos[idx].dataUrl, photos[idx].name), i * 300);
+      });
+      showToast(`Download ${selected.length} foto`);
+    });
+
+    // Start
+    updateLocation();
+    startCamera();
+    applyVideoFilter();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
   </script>
 </body>
 </html>
