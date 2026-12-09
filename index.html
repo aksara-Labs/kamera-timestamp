@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Kamera Timestamp</title>
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#050506" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,232 +14,302 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <style>
     :root {
-      --ok: #22c55e; --rec: #ef4444; --warn: #fbbf24;
-      --surface: #161618; --surface-2: #1f1f22; --mute: #9ca3af;
+      --bg: #050506; --surface: #131316; --surface-2: #1c1c21; --raise: #2a2a31;
+      --glass: rgba(18,18,22,.72); --glass-strong: rgba(10,10,12,.82);
+      --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+      --ink: #f5f5f7; --mute: #9b9ba6; --ok: #22c55e; --ok-soft: rgba(34,197,94,.16);
+      --warn: #fbbf24; --rec: #ef4444;
+      --r-lg: 24px; --r-md: 16px; --ease: cubic-bezier(.2,.8,.2,1);
+      --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
-      height: 100%; background: #000; color: #f4f4f5;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-      overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+      height: 100%; background: var(--bg); color: var(--ink);
+      font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased; overflow: hidden; touch-action: manipulation;
+      -webkit-user-select: none; user-select: none;
     }
-    button { font-family: inherit; cursor: pointer; }
-    #app { height: 100%; height: 100dvh; display: flex; flex-direction: column; background: #000; }
+    button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; transition: transform .12s var(--ease), background .15s, color .15s, opacity .15s; }
+    button:active:not(:disabled) { transform: scale(.94); }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+    #app {
+      height: 100%; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden;
+      background: radial-gradient(120% 60% at 50% 0%, #17171c 0%, #08080a 55%, #000 100%);
+    }
 
     /* ---------- Bar atas ---------- */
     .topbar {
       flex-shrink: 0; display: flex; align-items: center; gap: 10px;
-      padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top));
+      padding: 8px max(14px, var(--sar)) 10px max(14px, var(--sal)); padding-top: max(10px, var(--sat));
     }
-    .btn-icon {
-      width: 40px; height: 40px; border-radius: 50%; border: none; flex-shrink: 0;
-      background: var(--surface-2); color: #fff;
-      display: flex; align-items: center; justify-content: center;
+    .ibtn {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center;
     }
-    .btn-icon svg { width: 21px; height: 21px; }
-    .btn-icon.active { background: var(--warn); color: #000; }
+    .ibtn:active:not(:disabled) { background: var(--raise); }
+    .ibtn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ibtn.active { background: var(--warn); color: #1a1300; box-shadow: 0 0 0 4px rgba(251,191,36,.18); }
+    .ibtn:disabled { opacity: .4; }
     .chip {
-      flex: 1; min-width: 0; height: 36px; border-radius: 18px; background: var(--surface);
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 0 14px; font-size: 12.5px; color: #d4d4d8; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+      flex: 1; min-width: 0; height: 38px; border-radius: 19px; background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 0 14px; font-size: 12.5px; font-weight: 500; letter-spacing: .01em; color: #d8d8de;
+      white-space: nowrap; font-variant-numeric: tabular-nums; transition: background .2s, box-shadow .2s;
     }
-    .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); display: none; flex-shrink: 0; }
-    .chip.rec { background: #3a1114; color: #fff; font-weight: 600; }
+    .chip #statusText { overflow: hidden; text-overflow: ellipsis; }
+    .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); display: none; flex-shrink: 0; box-shadow: 0 0 8px var(--rec); }
+    .chip.rec { background: #3a1114; color: #fff; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(239,68,68,.5); }
     .chip.rec .dot { display: inline-block; animation: blink 1s steps(2, jump-none) infinite; }
-    @keyframes blink { 50% { opacity: 0.2; } }
+    .gps { width: 8px; height: 8px; border-radius: 50%; background: #52525b; flex-shrink: 0; }
+    .gps.busy { background: var(--warn); animation: blink 1s steps(2, jump-none) infinite; }
+    .gps.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34,197,94,.7); }
+    .gps.fail { background: var(--rec); }
+    @keyframes blink { 50% { opacity: .25; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ---------- Area kamera ---------- */
     .stage-wrap {
-      touch-action: none; flex: 1; min-height: 0; padding: 0 8px; position: relative;
+      flex: 1; min-height: 0; padding: 0 max(10px, var(--sal)) 0 max(10px, var(--sar)); position: relative; touch-action: none;
       display: flex; align-items: center; justify-content: center;
     }
     .stage {
-      position: relative; overflow: hidden; border-radius: 16px; background: #111;
-      width: 100%; height: 100%; touch-action: none;
+      position: relative; overflow: hidden; border-radius: var(--r-lg); background: #0c0c0e;
+      box-shadow: 0 0 0 1px var(--line-2), 0 18px 50px rgba(0,0,0,.6); width: 100%; height: 100%; touch-action: none;
     }
+    .stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 60px rgba(0,0,0,.25); z-index: 1; }
     .stage video {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; transform-origin: center center; will-change: transform;
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transform-origin: center center; will-change: transform;
     }
+    .stage-msg {
+      position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; padding: 28px; text-align: center; color: var(--mute); font-size: 14px; line-height: 1.5; z-index: 5; background: #0c0c0e;
+    }
+    .stage-msg.show { display: flex; }
+    .retry { padding: 12px 28px; border-radius: 24px; background: var(--ok); color: #04130a; font-weight: 650; display: none; box-shadow: 0 6px 20px rgba(34,197,94,.3); }
 
-    .grid { position: absolute; inset: 0; pointer-events: none; display: none;
+    .grid { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 2;
       background:
-        linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255,255,255,.2) calc(33.333% - .5px), rgba(255,255,255,.2) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
-        linear-gradient(to right, transparent calc(66.666% - .5px), rgba(255,255,255,.2) calc(66.666% - .5px), rgba(255,255,255,.2) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
-        linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(255,255,255,.2) calc(33.333% - .5px), rgba(255,255,255,.2) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
-        linear-gradient(to bottom, transparent calc(66.666% - .5px), rgba(255,255,255,.2) calc(66.666% - .5px), rgba(255,255,255,.2) calc(66.666% + .5px), transparent calc(66.666% + .5px));
+        linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255,255,255,.22) calc(33.333% - .5px), rgba(255,255,255,.22) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+        linear-gradient(to right, transparent calc(66.666% - .5px), rgba(255,255,255,.22) calc(66.666% - .5px), rgba(255,255,255,.22) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
+        linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(255,255,255,.22) calc(33.333% - .5px), rgba(255,255,255,.22) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+        linear-gradient(to bottom, transparent calc(66.666% - .5px), rgba(255,255,255,.22) calc(66.666% - .5px), rgba(255,255,255,.22) calc(66.666% + .5px), transparent calc(66.666% + .5px));
     }
     .stage.show-grid .grid { display: block; }
-
-    .lvl { position: absolute; inset: 0; pointer-events: none; display: none; }
+    .lvl { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 2; }
     .stage.show-level .lvl { display: block; }
     .lvl-ref, .lvl-line { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-    .lvl-ref { width: 60%; border-top: 1px dashed rgba(255,255,255,.2); }
-    .lvl-line { width: 44%; border-top: 1.5px solid rgba(255,255,255,.4); border-radius: 2px; }
+    .lvl-ref { width: 60%; border-top: 1px dashed rgba(255,255,255,.25); }
+    .lvl-line { width: 44%; border-top: 2px solid rgba(255,255,255,.55); border-radius: 2px; transition: border-color .2s; }
     .lvl-text {
-      position: absolute; left: 50%; top: calc(50% + 12px); transform: translateX(-50%);
-      font-size: 11px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums;
-      color: rgba(255,255,255,.5); text-shadow: 0 0 3px rgba(0,0,0,.7);
+      position: absolute; left: 50%; top: calc(50% + 14px); transform: translateX(-50%);
+      font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+      color: rgba(255,255,255,.7); text-shadow: 0 0 4px rgba(0,0,0,.8);
     }
-    .stage.is-level .lvl-line { border-top-color: rgba(34,197,94,.85); }
-    .stage.is-level .lvl-ref  { border-top-color: rgba(34,197,94,.4); }
-    .stage.is-level .lvl-text { color: #4ade80; }
+    .stage.is-level .lvl-line { border-top-color: rgba(250,204,21,.95); box-shadow: 0 0 10px rgba(250,204,21,.4); }
+    .stage.is-level .lvl-ref { border-top-color: rgba(250,204,21,.45); }
+    .stage.is-level .lvl-text { color: #fde047; }
+
     .zoom-hud {
       position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6;
-      background: rgba(0,0,0,.55); color: var(--warn); font-size: 13px; font-weight: 600;
-      padding: 4px 12px; border-radius: 14px; opacity: 0; transition: opacity .2s; pointer-events: none;
-      font-variant-numeric: tabular-nums;
+      background: var(--glass-strong); color: var(--warn); font-size: 13px; font-weight: 700;
+      padding: 5px 14px; border-radius: 16px; opacity: 0; transition: opacity .2s; pointer-events: none;
+      box-shadow: inset 0 0 0 1px var(--line-2); font-variant-numeric: tabular-nums;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     }
     .zoom-hud.show { opacity: 1; }
 
     .stamp {
-      position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px);
-      background: rgba(0,0,0,.66); border-radius: 12px; padding: 9px 36px 9px 12px;
-      pointer-events: none;
+      position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); z-index: 3;
+      padding: 10px 46px 10px 13px; border-radius: 14px; background: var(--glass-strong);
+      box-shadow: inset 0 0 0 1px var(--line); border-left: 3px solid var(--ok); pointer-events: none;
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     }
-    .stamp .s-time  { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
-    .stamp .s-addr  { font-size: 12px; color: #c8f5d4; margin-top: 3px; line-height: 1.35; word-break: break-word; }
-    .stamp .s-coord { font-size: 11px; color: var(--mute); margin-top: 2px; }
+    .stamp .s-time { font-weight: 650; font-size: 13.5px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+    .stamp .s-addr { font-size: 12px; color: #d1fae5; margin-top: 3px; line-height: 1.4; word-break: break-word; }
+    .stamp .s-coord { font-size: 11px; color: var(--mute); margin-top: 3px; font-variant-numeric: tabular-nums; }
     .stamp .s-refresh {
-      position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%;
-      border: none; background: rgba(255,255,255,.16); color: #fff; font-size: 15px; line-height: 1;
-      pointer-events: auto;
+      position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,.14); pointer-events: auto; display: flex; align-items: center; justify-content: center;
     }
-    .stamp .s-refresh.spin { animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .stamp .s-refresh svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .stamp .s-refresh.spin svg { animation: spin 1s linear infinite; }
+    .stamp .s-refresh.spin { animation: none; }
 
-    .retry {
-      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      padding: 11px 20px; border: none; border-radius: 22px; background: var(--ok); color: #000;
-      font-size: 14px; font-weight: 600; display: none; z-index: 5;
-    }
     .flash-overlay { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 20; transition: opacity .08s; }
     .flash-overlay.on { opacity: .85; }
     .toast {
-      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,.82); color: #fff; padding: 9px 16px; border-radius: 18px;
-      font-size: 13px; z-index: 100; opacity: 0; transition: opacity .25s;
-      pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%) translateY(-6px); z-index: 100;
+      background: var(--glass-strong); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      box-shadow: inset 0 0 0 1px var(--line-2), 0 10px 28px rgba(0,0,0,.5); opacity: 0;
+      transition: opacity .25s, transform .25s var(--ease); pointer-events: none; white-space: nowrap;
+      max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* ---------- Dock bawah ---------- */
-    .dock { flex-shrink: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: #000; }
-    .zoombar {
-      display: flex; justify-content: center; gap: 2px; margin: 10px auto 0; width: max-content;
-      padding: 3px; border-radius: 22px; background: var(--surface);
+    .dock {
+      flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 14px;
+      padding: 14px 0 max(16px, var(--sab));
+    }
+    .dock-top { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .zoombar, .modes {
+      display: flex; gap: 2px; padding: 3px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
     }
     .zoombar button {
-      min-width: 40px; height: 34px; padding: 0 10px; border: none; border-radius: 17px;
-      background: transparent; color: #cfcfd4; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+      min-width: 44px; height: 34px; padding: 0 11px; border-radius: 17px; color: #cfcfd6;
+      font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums;
     }
-    .zoombar button.on { background: #2b2b2f; color: var(--warn); }
-    .modes { display: flex; justify-content: center; gap: 4px; padding: 8px 0 0; }
-    .modes button {
-      border: none; background: transparent; color: #8b8b93; font-size: 13.5px; font-weight: 600;
-      padding: 7px 18px; border-radius: 16px;
-    }
-    .modes button.on { background: var(--surface-2); color: #fff; }
-    .modes button:disabled { opacity: .4; }
+    .zoombar button.on { background: var(--raise); color: var(--warn); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .modes { border-radius: 20px; }
+    .modes button { padding: 7px 22px; border-radius: 17px; font-size: 13px; font-weight: 650; letter-spacing: .02em; color: var(--mute); }
+    .modes button.on { background: var(--raise); color: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
+    .modes button:disabled { opacity: .45; }
 
-    .controls { display: flex; align-items: center; justify-content: space-between; padding: 8px 30px 0; }
+    .controls { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
     .gallery-thumb {
-      width: 54px; height: 54px; border-radius: 10px; border: 2px solid rgba(255,255,255,.3);
-      background: var(--surface); position: relative; flex-shrink: 0; padding: 0;
+      width: 58px; height: 58px; border-radius: 14px; background: var(--surface); position: relative; flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.3), 0 6px 18px rgba(0,0,0,.4);
     }
-    .gallery-thumb .img { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; }
+    .gallery-thumb .img { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .gallery-thumb .ph { width: 24px; height: 24px; stroke: #6f6f7a; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .gallery-thumb.has-photo img { display: block; }
+    .gallery-thumb.has-photo .ph { display: none; }
     .gallery-thumb .badge {
-      position: absolute; top: -7px; right: -7px; background: var(--ok); color: #000;
-      font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 10px;
-      display: none; align-items: center; justify-content: center; padding: 0 5px;
+      position: absolute; top: -8px; right: -8px; background: var(--ok); color: #04130a; font-size: 11px; font-weight: 800;
+      min-width: 22px; height: 22px; border-radius: 11px; display: none; align-items: center; justify-content: center; padding: 0 6px;
+      box-shadow: 0 0 0 2px var(--bg);
     }
     .gallery-thumb.has-photo .badge { display: flex; }
-
     .btn-shutter {
-      width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; background: transparent;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;
+      width: 80px; height: 80px; border-radius: 50%; border: 4px solid #fff; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px rgba(255,255,255,.08);
     }
     .btn-shutter::after {
-      content: ""; width: 60px; height: 60px; border-radius: 50%; background: #fff;
-      transition: transform .12s, border-radius .12s, background .12s;
+      content: ""; width: 62px; height: 62px; border-radius: 50%; background: #fff;
+      transition: transform .12s, border-radius .18s var(--ease), width .18s var(--ease), height .18s var(--ease), background .15s;
     }
+    .btn-shutter:active:not(:disabled) { transform: none; }
     .btn-shutter:active::after { transform: scale(.88); }
     .btn-shutter.video::after { background: var(--rec); }
-    .btn-shutter.recording::after { width: 34px; height: 34px; border-radius: 8px; background: var(--rec); }
+    .btn-shutter.recording::after { width: 30px; height: 30px; border-radius: 8px; background: var(--rec); }
     .btn-shutter:disabled { opacity: .4; }
-    .btn-flip { width: 54px; height: 54px; background: var(--surface-2); }
-    .btn-flip:disabled { opacity: .4; }
+    .btn-flip { width: 58px; height: 58px; }
     .btn-flip svg { width: 26px; height: 26px; }
 
-    /* ---------- Panel pengaturan ---------- */
-    .panel {
-      position: absolute; inset: 0; background: rgba(0,0,0,.94); display: none; flex-direction: column;
-      z-index: 80; padding: 20px; padding-top: max(20px, env(safe-area-inset-top)); overflow-y: auto;
+    /* ---------- Lembar pengaturan ---------- */
+    .sheet-backdrop {
+      position: absolute; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; z-index: 80;
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
     }
-    .panel.active { display: flex; }
-    .panel h2 { font-size: 18px; margin-bottom: 20px; }
-    .panel .row { margin-bottom: 20px; }
-    .panel label { display: block; font-size: 13px; color: #aaa; margin-bottom: 8px; }
-    .panel input[type=range] { width: 100%; accent-color: var(--ok); }
-    .panel .val { font-size: 13px; color: var(--ok); margin-top: 4px; }
-    .seg { display: flex; gap: 6px; }
-    .seg button { flex: 1; padding: 10px 0; border: 1px solid #333; border-radius: 10px; background: transparent; color: #ddd; font-size: 14px; font-weight: 600; }
-    .seg button.on { background: var(--ok); border-color: var(--ok); color: #000; }
-    .panel .hint { font-size: 12px; color: #777; margin-top: 6px; line-height: 1.4; }
-    .panel .ghost { padding: 12px; border: 1px solid #333; border-radius: 12px; background: transparent; color: #fff; font-size: 14px; width: 100%; }
-    .panel details { font-size: 12px; color: #aaa; }
-    .panel details summary { cursor: pointer; padding: 4px 0; }
-    .panel pre { margin-top: 8px; padding: 10px; background: #111; border-radius: 8px; white-space: pre-wrap; word-break: break-all; font-size: 11px; color: #9ca3af; user-select: text; -webkit-user-select: text; }
-    .panel .close-btn { margin-top: auto; padding: 14px; border: none; border-radius: 12px; background: var(--ok); color: #000; font-weight: 600; font-size: 16px; }
+    .sheet-backdrop.active { display: flex; }
+    .sheet {
+      width: 100%; max-width: 560px; margin: 0 auto; max-height: 90%; display: flex; flex-direction: column; background: #101013;
+      border-radius: 28px 28px 0 0; box-shadow: 0 -1px 0 var(--line-2), 0 -20px 60px rgba(0,0,0,.5); padding-bottom: max(14px, var(--sab));
+      animation: rise .26s var(--ease);
+    }
+    @keyframes rise { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .grab { width: 42px; height: 4px; border-radius: 2px; background: #3a3a42; margin: 10px auto 0; flex-shrink: 0; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 10px; flex-shrink: 0; }
+    .sheet-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+    .sheet-done { color: #04130a; background: var(--ok); font-weight: 650; font-size: 14px; padding: 8px 18px; border-radius: 18px; }
+    .sheet-body { overflow-y: auto; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .card { background: var(--surface); border-radius: var(--r-md); padding: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+    .card h3 { font-size: 13px; font-weight: 650; margin-bottom: 12px; color: #e4e4e9; letter-spacing: .02em; text-transform: uppercase; }
+    .card .hint { font-size: 12px; color: var(--mute); margin-top: 10px; line-height: 1.5; }
+    .field { margin-bottom: 12px; }
+    .field:last-of-type { margin-bottom: 0; }
+    .field .lbl { display: flex; justify-content: space-between; font-size: 13.5px; color: #cacad2; margin-bottom: 4px; }
+    .field .lbl b { color: var(--ok); font-weight: 650; font-variant-numeric: tabular-nums; }
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; }
+    input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: #34343c; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.55); }
+    input[type=range]::-moz-range-track { height: 5px; border-radius: 3px; background: #34343c; }
+    input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: none; border-radius: 50%; background: #fff; }
+    .seg { display: flex; gap: 4px; padding: 3px; background: #0a0a0c; border-radius: 13px; box-shadow: inset 0 0 0 1px var(--line); }
+    .seg button { flex: 1; padding: 10px 0; border-radius: 10px; font-weight: 650; color: var(--mute); }
+    .seg button.on { background: var(--raise); color: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
+    .ghost { width: 100%; padding: 13px; border-radius: 13px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 600; }
+    .ghost:active { background: var(--raise); }
+    .card select { width: 100%; padding: 12px; border-radius: 11px; background: #0a0a0c; color: #fff; border: 1px solid #34343c; font-size: 14px; }
+    .card details { font-size: 12px; color: #aaa; margin-top: 12px; }
+    .card details summary { cursor: pointer; padding: 6px 0; }
+    .card pre { margin-top: 8px; padding: 10px; background: #0a0a0c; border-radius: 10px; white-space: pre-wrap; word-break: break-all; font-size: 11px; color: var(--mute); user-select: text; -webkit-user-select: text; }
 
     /* ---------- Galeri & penampil ---------- */
-    .gallery-panel, .viewer {
-      position: absolute; inset: 0; background: #0a0a0a; display: none; flex-direction: column; z-index: 70;
-      padding-top: max(12px, env(safe-area-inset-top));
-    }
+    .gallery-panel, .viewer { position: absolute; inset: 0; background: #09090b; display: none; flex-direction: column; z-index: 70; padding-top: var(--sat); }
     .viewer { z-index: 90; background: #000; }
-    .gallery-panel.active, .viewer.active { display: flex; }
-    .gallery-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #222; }
-    .gallery-header h2 { font-size: 17px; }
-    .gallery-header button { border: none; background: transparent; color: #4ade80; font-size: 15px; }
-    .gallery-grid { flex: 1; overflow-y: auto; padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; }
-    .gallery-item { aspect-ratio: 1; border-radius: 8px; overflow: hidden; position: relative; border: 2px solid transparent; }
-    .gallery-item.selected { border-color: var(--ok); }
-    .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
-    .gallery-item .check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #000; display: none; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+    .gallery-panel.active, .viewer.active { display: flex; animation: fade .2s ease-out; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .gallery-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+    .gallery-header h2 { font-size: 16px; font-weight: 700; }
+    .gallery-header button { color: var(--ok); font-weight: 650; font-size: 15px; padding: 10px 0; }
+    .gh-l { justify-self: start; } .gh-r { justify-self: end; }
+    .gallery-grid { flex: 1; overflow-y: auto; padding: 3px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
+    .gallery-item { aspect-ratio: 1; border-radius: 8px; overflow: hidden; position: relative; background: var(--surface); }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gallery-item::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; border-radius: 8px; pointer-events: none; transition: border-color .15s, background .15s; }
+    .gallery-item.selected::after { border-color: var(--ok); background: rgba(34,197,94,.14); }
+    .gallery-item .check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #04130a; display: none; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; z-index: 1; }
     .gallery-item.selected .check { display: flex; }
-    .gallery-item .vid { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.65); border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 6px; }
-    .gallery-item .open { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; }
-    .gallery-actions { padding: 12px 16px; padding-bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 10px; border-top: 1px solid #222; }
-    .gallery-actions button { flex: 1; padding: 13px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; }
-    .gallery-actions .btn-all { background: #333; color: #fff; }
-    .gallery-actions .btn-sel { background: var(--ok); color: #000; }
-    .gallery-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: #666; font-size: 14px; }
-    .viewer .vbar { padding: 8px 14px; }
-    .viewer .vbar button { border: none; background: transparent; color: #4ade80; font-size: 15px; padding: 8px 0; }
-    .viewer .vbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .gallery-item .vid { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.72); border-radius: 7px; font-size: 11px; font-weight: 650; padding: 2px 7px; font-variant-numeric: tabular-nums; z-index: 1; }
+    .gallery-item .open { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.65); font-size: 14px; z-index: 2; }
+    .gallery-actions { padding: 12px 16px; padding-bottom: max(12px, var(--sab)); display: flex; gap: 10px; border-top: 1px solid var(--line); }
+    .gallery-actions button { flex: 1; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 650; }
+    .gallery-actions .btn-all { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+    .gallery-actions .btn-sel { background: var(--ok); color: #04130a; }
+    .gallery-empty { flex: 1; align-items: center; justify-content: center; color: #6c6c76; font-size: 14px; line-height: 1.6; text-align: center; padding: 24px; }
+    .viewer .vbar { display: flex; justify-content: space-between; padding: 8px 16px; }
+    .viewer .vbar button { color: var(--ok); font-weight: 650; font-size: 15px; padding: 10px 0; }
+    .viewer .vbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: max(12px, var(--sab)); }
     .viewer .vbody img, .viewer .vbody video { max-width: 100%; max-height: 100%; object-fit: contain; }
 
+    /* ---------- Layar lebar (desktop / tablet): bingkai ponsel di tengah ---------- */
+    @media (min-width: 720px) and (min-height: 561px) {
+      body { display: flex; justify-content: center; background: #000; }
+      #app { width: min(100%, 520px); box-shadow: 0 0 0 1px var(--line), 0 0 80px rgba(0,0,0,.8); }
+    }
+
+    /* ---------- Layar landscape (HP miring) ---------- */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #app { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
+      .topbar { grid-column: 1; grid-row: 1; padding: 8px 10px 6px max(14px, var(--sal)); }
+      .stage-wrap { grid-column: 1; grid-row: 2; padding: 0 10px 10px max(14px, var(--sal)); }
+      .dock { grid-column: 2; grid-row: 1 / 3; flex-direction: row; align-items: center; gap: 14px; padding: 8px max(14px, var(--sar)) max(8px, var(--sab)) 4px; }
+      .zoombar { flex-direction: column; border-radius: 20px; }
+      .zoombar button { height: 32px; min-width: 46px; }
+      .modes { flex-direction: column; border-radius: 16px; }
+      .modes button { padding: 6px 14px; }
+      .controls { width: auto; max-width: none; flex-direction: column; gap: 14px; padding: 0; }
+      .zoom-hud { top: 10px; }
+      .sheet { max-height: 94%; }
+    }
+    @media (max-width: 360px) {
+      .topbar { gap: 8px; padding-left: 10px; padding-right: 10px; }
+      .ibtn { width: 40px; height: 40px; }
+      .controls { padding: 0 24px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .chip.rec .dot, .stamp .s-refresh.spin { animation: none; }
+      .chip.rec .dot, .gps.busy, .stamp .s-refresh.spin svg, .sheet, .gallery-panel, .viewer { animation: none !important; }
+      * { transition: none !important; }
     }
   </style>
 </head>
 <body>
   <div id="app">
     <header class="topbar">
-      <button class="btn-icon" id="btnFlash" aria-label="Flash">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <button class="ibtn" id="btnFlash" aria-label="Flash">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
       </button>
-      <div class="chip" id="status"><span class="dot"></span><span id="statusText">Menyiapkan...</span></div>
-      <button class="btn-icon" id="btnLevel" aria-label="Garis lurus">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h5M16 12h5"/><circle cx="12" cy="12" r="3"/><path d="M12 4v2M12 18v2"/></svg>
+      <div class="chip" id="status"><span class="dot"></span><span id="statusText">Menyiapkan…</span><span class="gps busy" id="gpsDot" title="Status lokasi"></span></div>
+      <button class="ibtn" id="btnLevel" aria-label="Garis lurus">
+        <svg viewBox="0 0 24 24"><path d="M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3"/></svg>
       </button>
-      <button class="btn-icon" id="btnSettings" aria-label="Pengaturan">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <button class="ibtn" id="btnSettings" aria-label="Pengaturan">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       </button>
     </header>
 
@@ -250,88 +320,109 @@
         <div class="lvl">
           <div class="lvl-ref"></div>
           <div class="lvl-line" id="lvlLine"></div>
-          <div class="lvl-text" id="lvlText">Sensor...</div>
+          <div class="lvl-text" id="lvlText">Sensor…</div>
         </div>
         <div class="zoom-hud" id="zoomHud">1.0×</div>
+        <div class="stage-msg show" id="stageMsg">
+          <div id="stageMsgText">Membuka kamera…</div>
+          <button class="retry" id="btnRetryCam">Buka kamera</button>
+        </div>
         <div class="stamp">
           <div class="s-time" id="liveTime">--:--:--</div>
           <div class="s-addr" id="liveAddr">Memperbarui lokasi…</div>
           <div class="s-coord" id="liveCoord"></div>
-          <button class="s-refresh" id="btnLoc" aria-label="Perbarui lokasi">↻</button>
+          <button class="s-refresh" id="btnLoc" aria-label="Perbarui lokasi"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></svg></button>
         </div>
         <div class="flash-overlay" id="flashOverlay"></div>
-        <button class="retry" id="btnRetryCam">Buka Kamera</button>
       </div>
       <div class="toast" id="toast"></div>
     </main>
 
     <footer class="dock">
-      <div class="zoombar" id="zoomBar"></div>
-      <div class="modes">
-        <button id="modePhoto" class="on">Foto</button>
-        <button id="modeVideo">Video</button>
+      <div class="dock-top">
+        <div class="zoombar" id="zoomBar"></div>
+        <div class="modes">
+          <button id="modePhoto" class="on">Foto</button>
+          <button id="modeVideo">Video</button>
+        </div>
       </div>
       <div class="controls">
         <button class="gallery-thumb" id="galleryThumb" aria-label="Galeri">
-          <div class="img"><img id="thumbImg" alt="" /></div>
+          <div class="img">
+            <svg class="ph" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>
+            <img id="thumbImg" alt="" />
+          </div>
           <span class="badge" id="photoCount">0</span>
         </button>
-        <button class="btn-shutter" id="btnShutter" aria-label="Ambil" disabled></button>
-        <button class="btn-icon btn-flip" id="btnFlip" aria-label="Ganti kamera">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></svg>
+        <button class="btn-shutter" id="btnShutter" aria-label="Ambil foto" disabled></button>
+        <button class="ibtn btn-flip" id="btnFlip" aria-label="Ganti kamera">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></svg>
         </button>
       </div>
     </footer>
 
-    <div class="panel" id="settingsPanel">
-      <h2>Pengaturan</h2>
-      <div class="row">
-        <label>Resolusi kamera</label>
-        <div class="seg" id="qualitySeg">
-          <button data-q="720">720p</button>
-          <button data-q="1080">1080p</button>
-          <button data-q="2160">4K</button>
+    <div class="sheet-backdrop" id="settingsPanel">
+      <div class="sheet" role="dialog" aria-label="Pengaturan">
+        <div class="grab"></div>
+        <div class="sheet-head">
+          <h2>Pengaturan</h2>
+          <button class="sheet-done" id="btnCloseSettings">Selesai</button>
         </div>
-        <div class="hint">Kalau masih terasa berat, pilih 720p. 4K paling berat dan bisa membuat kamera lag.</div>
+        <div class="sheet-body">
+          <section class="card">
+            <h3>Resolusi kamera</h3>
+            <div class="seg" id="qualitySeg">
+              <button data-q="720">720p</button>
+              <button data-q="1080">1080p</button>
+              <button data-q="2160">4K</button>
+            </div>
+            <div class="hint">Kalau kamera terasa berat, pilih 720p. 4K paling berat dan bisa membuat lag.</div>
+          </section>
+          <section class="card">
+            <h3>Tampilan gambar</h3>
+            <div class="field">
+              <div class="lbl"><span>Kecerahan</span><b id="brightnessVal">1.15×</b></div>
+              <input type="range" id="brightness" min="0.6" max="2.0" step="0.05" value="1.15" />
+            </div>
+            <div class="field">
+              <div class="lbl"><span>Kontras</span><b id="contrastVal">1.10×</b></div>
+              <input type="range" id="contrast" min="0.7" max="1.6" step="0.05" value="1.1" />
+            </div>
+            <button class="ghost" id="btnResetImage" style="margin-top:12px">Kembalikan ke awal</button>
+          </section>
+          <section class="card">
+            <h3>Lensa 0.5× (ultra-wide)</h3>
+            <select id="ultraSelect"><option value="">Otomatis</option></select>
+            <div class="hint">Kalau tombol 0.5 tidak muncul, pilih kamera belakang lain, tutup pengaturan, lalu ketuk 0.5. Coba satu per satu sampai pandangannya paling lebar.</div>
+          </section>
+          <section class="card">
+            <h3>Lokasi</h3>
+            <button class="ghost" id="btnRefreshLoc">Perbarui lokasi sekarang</button>
+            <details>
+              <summary>Detail alamat (untuk cek akurasi)</summary>
+              <pre id="addrDebug">Belum ada data.</pre>
+            </details>
+          </section>
+        </div>
       </div>
-      <div class="row">
-        <label>Kecerahan (Brightness)</label>
-        <input type="range" id="brightness" min="0.6" max="2.0" step="0.05" value="1.15" />
-        <div class="val" id="brightnessVal">1.15×</div>
-      </div>
-      <div class="row">
-        <label>Kontras</label>
-        <input type="range" id="contrast" min="0.7" max="1.6" step="0.05" value="1.1" />
-        <div class="val" id="contrastVal">1.10×</div>
-      </div>
-      <div class="row">
-        <button class="ghost" id="btnRefreshLoc">Perbarui lokasi sekarang</button>
-      </div>
-      <div class="row">
-        <details>
-          <summary>Detail alamat (untuk cek akurasi)</summary>
-          <pre id="addrDebug">Belum ada data.</pre>
-        </details>
-      </div>
-      <button class="close-btn" id="btnCloseSettings">Selesai</button>
     </div>
 
     <div class="gallery-panel" id="galleryPanel">
       <div class="gallery-header">
-        <button id="btnCloseGallery">Tutup</button>
+        <button class="gh-l" id="btnCloseGallery">Tutup</button>
         <h2>Galeri (<span id="galleryCount">0</span>)</h2>
-        <button id="btnSelectAll">Pilih semua</button>
+        <button class="gh-r" id="btnSelectAll">Pilih semua</button>
       </div>
       <div class="gallery-grid" id="galleryGrid"></div>
-      <div class="gallery-empty" id="galleryEmpty" style="display:none;">Belum ada foto atau video</div>
+      <div class="gallery-empty" id="galleryEmpty" style="display:none;">Belum ada foto atau video.<br>Hasil jepretan akan muncul di sini.</div>
       <div class="gallery-actions">
-        <button class="btn-all" id="btnDownloadAll">Download Semua</button>
-        <button class="btn-sel" id="btnDownloadSelected">Download Terpilih</button>
+        <button class="btn-all" id="btnDownloadAll">Download semua</button>
+        <button class="btn-sel" id="btnDownloadSelected">Download terpilih</button>
       </div>
     </div>
 
     <div class="viewer" id="viewer">
-      <div class="vbar"><button id="btnCloseViewer">Tutup</button></div>
+      <div class="vbar"><button id="btnCloseViewer">Tutup</button><button id="btnViewerDownload">Download</button></div>
       <div class="vbody" id="viewerBody"></div>
     </div>
   </div>
@@ -352,6 +443,7 @@
     const flashOverlay = $('flashOverlay'), toastEl = $('toast');
     const settingsPanel = $('settingsPanel'), galleryPanel = $('galleryPanel');
     const galleryGrid = $('galleryGrid'), galleryCount = $('galleryCount'), galleryEmpty = $('galleryEmpty');
+    const ultraSelect = $('ultraSelect'), gpsDot = $('gpsDot'), stageMsg = $('stageMsg'), stageMsgText = $('stageMsgText');
     const viewer = $('viewer'), viewerBody = $('viewerBody'), addrDebug = $('addrDebug');
 
     const QMAP = { 720: [1280, 720], 1080: [1920, 1080], 2160: [3840, 2160] };
@@ -363,7 +455,7 @@
     let facingMode = 'environment', activeFacing = 'environment', flashOn = false;
     let mode = 'photo';
     let zoom = 1, zoomMin = 1, zoomMax = 4, hwZoom = false;
-    let ultraId = null, mainId = null, onUltra = false, pendingZoom = null, mainMax = 4, halfOK = false;
+    let ultraPref = '', backCams = [], ultraId = null, mainId = null, onUltra = false, pendingZoom = null, mainMax = 4, halfOK = false;
     let lat = null, lng = null, acc = null, fullAddress = 'Memperbarui lokasi…';
     let locBusy = false, locSeq = 0, watchId = null, geoRef = null;
     let brightness = 1.15, contrast = 1.1, quality = 1080, qualityAtOpen = 1080;
@@ -378,6 +470,13 @@
     const photoCtx = photoCanvas.getContext('2d');
 
     // ---------- util ----------
+    function setGps(st) { gpsDot.className = 'gps ' + st; }
+    function setStageMsg(t, retry) {
+      stageMsg.classList.toggle('show', !!t);
+      stageMsgText.textContent = t || '';
+      btnRetry.style.display = retry ? 'block' : 'none';
+    }
+    let viewerItem = null;
     let toastTimer = 0;
     function toast(msg) {
       toastEl.textContent = msg; toastEl.classList.add('show');
@@ -392,11 +491,12 @@
         if (p.brightness) brightness = p.brightness;
         if (p.contrast) contrast = p.contrast;
         if (QMAP[p.quality]) quality = p.quality;
+        if (typeof p.ultraPref === 'string') ultraPref = p.ultraPref;
       } catch {}
       qualityAtOpen = quality;
     }
     function savePrefs() {
-      try { localStorage.setItem('kts_prefs_v2', JSON.stringify({ brightness, contrast, quality })); } catch {}
+      try { localStorage.setItem('kts_prefs_v2', JSON.stringify({ brightness, contrast, quality, ultraPref })); } catch {}
     }
 
     // ---------- waktu ----------
@@ -412,7 +512,9 @@
     // ---------- tata letak: kotak kamera mengikuti rasio video (WYSIWYG) ----------
     function fitStage() {
       const vw = video.videoWidth || 3, vh = video.videoHeight || 4;
-      const aw = stageWrap.clientWidth - 16, ah = stageWrap.clientHeight;
+      const cs = getComputedStyle(stageWrap);
+      const aw = stageWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const ah = stageWrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (aw <= 0 || ah <= 0) return;
       const s = Math.min(aw / vw, ah / vh);
       stage.style.width = Math.floor(vw * s) + 'px';
@@ -451,8 +553,10 @@
       if (!s) return '';
       return re.test(s) ? s.replace(re, short + ' ').replace(/\s+/g, ' ').trim() : `${short} ${s}`;
     }
-    function formatAddress(a) {
+    function formatAddress(a, adm) {
+      const lv = (n) => { const x = adm.find((i) => i.adminLevel === n); return x ? String(x.name || '').trim() : ''; };
       const parts = [];
+      // jalan
       const road = (a.road || a.pedestrian || a.path || a.footway || '').trim();
       if (road) {
         if (/^jalan\s/i.test(road)) parts.push(road.replace(/^jalan\s/i, 'Jl. '));
@@ -462,39 +566,64 @@
       // desa / kelurahan
       if (a.village) parts.push(labelled(a.village, 'Desa', /^desa\s+/i).replace(/^Kelurahan\s+/i, 'Kel. '));
       else if (a.suburb || a.neighbourhood || a.quarter) {
-        const v = a.suburb || a.neighbourhood || a.quarter;
-        parts.push(labelled(v, 'Kel.', /^(kelurahan|kel\.?)\s+/i));
+        parts.push(labelled(a.suburb || a.neighbourhood || a.quarter, 'Kel.', /^(kelurahan|kel\.?)\s+/i));
+      } else if (lv(8)) {
+        const v = lv(8);
+        if (/^desa\s/i.test(v)) parts.push(labelled(v, 'Desa', /^desa\s+/i));
+        else if (/^(kelurahan|kel\.?)\s/i.test(v)) parts.push(labelled(v, 'Kel.', /^(kelurahan|kel\.?)\s+/i));
+        else parts.push('Desa/Kel. ' + v);
       }
-      // kecamatan
-      const kec = a.city_district || a.municipality || a.subdistrict;
-      if (kec) parts.push(labelled(kec, 'Kec.', /^(kecamatan|kec\.?)\s+/i));
       // kabupaten / kota
-      if (a.county || a.regency) {
-        const k = (a.county || a.regency).trim();
-        if (/^kota\s/i.test(k)) parts.push(k);
-        else parts.push(labelled(k, 'Kab.', /^(kabupaten|kab\.?)\s+/i));
+      const rawKab = (a.county || a.regency || '').trim();
+      let kab = '';
+      if (rawKab) kab = /^kota\s/i.test(rawKab) ? rawKab : labelled(rawKab, 'Kab.', /^(kabupaten|kab\.?)\s+/i);
+      else if (lv(6)) {
+        const k6 = adm.find((i) => i.adminLevel === 6), n = lv(6);
+        if (/^kota\s/i.test(n)) kab = n;
+        else if (/^(kabupaten|kab\.?)\s/i.test(n)) kab = labelled(n, 'Kab.', /^(kabupaten|kab\.?)\s+/i);
+        else kab = (/\bcity\b|kota/i.test((k6 && k6.description) || '') ? 'Kota ' : 'Kab. ') + n;
       } else if (a.city) {
         const k = a.city.trim();
-        parts.push(/^(kota|kabupaten|kab\.?)\s/i.test(k) ? k.replace(/^kabupaten\s/i, 'Kab. ') : 'Kota ' + k);
+        kab = /^(kota|kabupaten|kab\.?)\s/i.test(k) ? k.replace(/^kabupaten\s/i, 'Kab. ') : 'Kota ' + k;
       }
-      if (a.state) parts.push(labelled(a.state, 'Prov.', /^(provinsi|prov\.?)\s+/i));
+      // kecamatan: BDC level 7 -> Nominatim (city_district/municipality/subdistrict) -> city/town di bawah kabupaten
+      let kec = lv(7) || a.city_district || a.municipality || a.subdistrict || '';
+      if (!kec && rawKab && (a.city || a.town)) kec = (a.city || a.town).trim();
+      if (kec) {
+        const kecTxt = labelled(kec, 'Kec.', /^(kecamatan|kec\.?)\s+/i);
+        if (kecTxt.replace(/^Kec\.\s+/i, '').toLowerCase() !== kab.replace(/^(Kab\.|Kota)\s+/i, '').toLowerCase()) parts.push(kecTxt);
+      }
+      if (kab) parts.push(kab);
+      const prov = (a.state || lv(4) || '').trim();
+      if (prov) parts.push(labelled(prov, 'Prov.', /^(provinsi|prov\.?)\s+/i));
       return parts.join(', ');
     }
 
+    async function fetchJson(url, signal) {
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
+      if (!res.ok) throw new Error('http');
+      return res.json();
+    }
     async function reverseGeocode(latitude, longitude, seq) {
       geoRef = { lat: latitude, lng: longitude, t: Date.now() };
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), 9000);
       try {
-        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=id`;
-        const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctl.signal });
-        if (!res.ok) throw new Error('http');
-        const data = await res.json();
-        if (!data || !data.address) throw new Error('empty');
+        // dua sumber sekaligus: Nominatim (jalan, desa) + BigDataCloud (tingkat administrasi: kecamatan, dll.)
+        const [nomR, bdcR] = await Promise.allSettled([
+          fetchJson(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=id`, ctl.signal),
+          fetchJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=id`, ctl.signal)
+        ]);
         if (seq != null && seq !== locSeq) return;
-        addrDebug.textContent = JSON.stringify(data.address, null, 1);
-        const f = formatAddress(data.address);
-        fullAddress = f || (data.display_name ? data.display_name.split(',').slice(0, 5).join(',').trim() : 'Alamat tidak ditemukan');
+        const nom = nomR.status === 'fulfilled' ? nomR.value : null;
+        const bdc = bdcR.status === 'fulfilled' ? bdcR.value : null;
+        if (!nom && !bdc) throw new Error('both failed');
+        const a = (nom && nom.address) || {};
+        const adm = (bdc && bdc.localityInfo && bdc.localityInfo.administrative) || [];
+        addrDebug.textContent = 'Nominatim:\n' + JSON.stringify(a, null, 1) + '\n\nBigDataCloud (adminLevel: nama):\n' +
+          (adm.length ? adm.map((x) => `${x.adminLevel}: ${x.name}${x.description ? ' — ' + x.description : ''}`).join('\n') : '(kosong)');
+        const f = formatAddress(a, adm);
+        fullAddress = f || (nom && nom.display_name ? nom.display_name.split(',').slice(0, 5).join(',').trim() : 'Alamat tidak ditemukan');
       } catch {
         if (seq != null && seq !== locSeq) return;
         fullAddress = lat != null ? 'Alamat tidak terbaca (cek internet)' : 'Lokasi tidak tersedia';
@@ -513,7 +642,7 @@
       }
     }
     function locFail(msg) {
-      locBusy = false; lat = lng = acc = null;
+      locBusy = false; lat = lng = acc = null; setGps('fail');
       fullAddress = 'Lokasi tidak tersedia';
       renderStampText();
       liveCoord.textContent = msg;
@@ -524,7 +653,7 @@
     // Dipanggil SETIAP kamera dibuka: selalu ambil titik baru (maximumAge: 0), data lama dibuang.
     async function refreshLocation() {
       const seq = ++locSeq;
-      locBusy = true; lat = lng = acc = null; geoRef = null;
+      locBusy = true; lat = lng = acc = null; geoRef = null; setGps('busy');
       fullAddress = 'Memperbarui lokasi…';
       renderStampText();
       btnLoc.classList.add('spin');
@@ -536,7 +665,7 @@
         setCoords(pos);
         await reverseGeocode(pos.coords.latitude, pos.coords.longitude, seq);
         if (seq !== locSeq) return;
-        locBusy = false;
+        locBusy = false; setGps('ok');
         btnLoc.classList.remove('spin');
         updateShutter();
         startWatch();
@@ -604,18 +733,19 @@
     }
     function showCamError(e) {
       const n = (e && e.name) || '';
-      if (n === 'NotAllowedError' || n === 'PermissionDeniedError') { setStatus('Izin kamera ditolak'); toast('Settings → Site settings → Camera → Allow'); }
-      else if (n === 'NotFoundError') setStatus('Kamera tidak ditemukan');
-      else if (n === 'NotReadableError') setStatus('Kamera dipakai aplikasi lain');
-      else setStatus('Kamera gagal dibuka');
-      btnRetry.style.display = 'block';
+      let m = 'Kamera gagal dibuka';
+      if (n === 'NotAllowedError' || n === 'PermissionDeniedError') { m = 'Izin kamera ditolak. Aktifkan lewat Settings → Site settings → Camera.'; }
+      else if (n === 'NotFoundError') m = 'Kamera tidak ditemukan';
+      else if (n === 'NotReadableError') m = 'Kamera sedang dipakai aplikasi lain';
+      setStatus(m.split('.')[0]);
+      setStageMsg(m, true);
       updateShutter();
     }
 
     async function startCamera(opts = {}) {
       const my = ++camToken;
       if (!opts.lens) onUltra = false;
-      btnRetry.style.display = 'none';
+      setStageMsg('Membuka kamera…');
       stopStream();
       setStatus('Membuka kamera…');
       updateShutter();
@@ -639,6 +769,7 @@
       const st = track.getSettings ? track.getSettings() : {};
       activeFacing = st.facingMode || facingMode;
       streamReady = video.videoWidth > 0;
+      if (streamReady) setStageMsg(null);
       fitStage();
       setupZoom();
       discoverLenses();
@@ -652,6 +783,7 @@
     function updateShutter() {
       btnShutter.disabled = !streamReady || (locBusy && !recorder);
       btnFlip.disabled = !!recorder;
+      btnShutter.setAttribute('aria-label', recorder ? 'Berhenti merekam' : (mode === 'video' ? 'Mulai merekam' : 'Ambil foto'));
     }
 
     async function applyFlash() {
@@ -689,19 +821,38 @@
       setZoom(z);
       buildChips();
     }
+    function fillUltraSelect() {
+      ultraSelect.innerHTML = '<option value="">Otomatis</option>';
+      backCams.forEach((d, i) => {
+        if (d.deviceId === mainId) return;
+        const op = document.createElement('option');
+        op.value = d.deviceId; op.textContent = `Kamera ${i + 1}: ${d.label || 'tanpa nama'}`;
+        ultraSelect.appendChild(op);
+      });
+      ultraSelect.value = [...ultraSelect.options].some((o) => o.value === ultraPref) ? ultraPref : '';
+    }
     async function discoverLenses() {
       try {
         const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
-        if (activeFacing === 'user') ultraId = null;
+        if (activeFacing === 'user') { ultraId = null; backCams = []; }
         else {
-          const u = cams.find((d) => /ultra/i.test(d.label) && !/front|depan/i.test(d.label));
-          ultraId = u ? u.deviceId : null;
           const cur = track && track.getSettings ? track.getSettings().deviceId : null;
           if (!onUltra && cur) mainId = cur;
+          const back = cams.filter((d) => /back|belakang|rear|environment/i.test(d.label) && !/front|depan/i.test(d.label));
+          backCams = back.length ? back : cams;
+          const auto = cams.find((d) => /ultra/i.test(d.label) && !/front|depan/i.test(d.label));
+          const pref = backCams.find((d) => d.deviceId === ultraPref && d.deviceId !== mainId);
+          ultraId = pref ? pref.deviceId : (auto ? auto.deviceId : null);
         }
       } catch {}
+      fillUltraSelect();
       buildChips();
     }
+    ultraSelect.addEventListener('change', () => {
+      ultraPref = ultraSelect.value; savePrefs();
+      discoverLenses();
+      toast(ultraPref ? 'Tutup pengaturan, lalu ketuk 0.5' : 'Lensa 0.5× otomatis');
+    });
     let hwPending = null, hwBusy = false;
     async function pushHwZoom(z) {
       hwPending = z;
@@ -915,9 +1066,9 @@
       galleryThumb.classList.add('has-photo');
       photoCount.textContent = media.length;
     }
-    function addMedia(type, blob, name, thumb) {
+    function addMedia(type, blob, name, thumb, dur) {
       const url = URL.createObjectURL(blob);
-      media.unshift({ type, url, name, thumb: thumb || url, selected: false });
+      media.unshift({ type, url, name, thumb: thumb || url, dur: dur || 0, selected: false });
       updateThumb();
       downloadUrl(url, name);
       toast(type === 'video' ? 'Video tersimpan' : 'Foto tersimpan');
@@ -930,7 +1081,7 @@
         const div = document.createElement('div');
         div.className = 'gallery-item' + (p.selected ? ' selected' : '');
         div.innerHTML = `<img src="${p.thumb}" alt="" /><div class="check">✓</div>` +
-          (p.type === 'video' ? '<div class="vid">▶ Video</div>' : '') +
+          (p.type === 'video' ? '<div class="vid">▶ ' + fmtDur(p.dur || 0) + '</div>' : '') +
           '<button class="open" aria-label="Lihat">⤢</button>';
         div.addEventListener('click', () => { p.selected = !p.selected; div.classList.toggle('selected'); });
         div.querySelector('.open').addEventListener('click', (ev) => { ev.stopPropagation(); openViewer(p); });
@@ -938,6 +1089,7 @@
       });
     }
     function openViewer(p) {
+      viewerItem = p;
       viewerBody.innerHTML = '';
       const el = document.createElement(p.type === 'video' ? 'video' : 'img');
       el.src = p.url;
@@ -945,6 +1097,7 @@
       viewerBody.appendChild(el);
       viewer.classList.add('active');
     }
+    $('btnViewerDownload').addEventListener('click', () => { if (viewerItem) downloadUrl(viewerItem.url, viewerItem.name); });
     $('btnCloseViewer').addEventListener('click', () => { viewer.classList.remove('active'); viewerBody.innerHTML = ''; });
     galleryThumb.addEventListener('click', () => { renderGallery(); galleryPanel.classList.add('active'); });
     $('btnCloseGallery').addEventListener('click', () => galleryPanel.classList.remove('active'));
@@ -1050,7 +1203,7 @@
         setStatus((activeFacing === 'user' ? 'Kamera depan' : 'Kamera belakang') + (st.width ? ` · ${st.width}×${st.height}` : ''));
       }
       updateShutter();
-      if (blob.size) addMedia('video', blob, `VID_${stamp14()}.${recExt}`, poster);
+      if (blob.size) addMedia('video', blob, `VID_${stamp14()}.${recExt}`, poster, Date.now() - recStart);
       else toast('Rekaman kosong');
     }
 
@@ -1066,6 +1219,7 @@
       modePhotoBtn.classList.toggle('on', m === 'photo');
       modeVideoBtn.classList.toggle('on', m === 'video');
       btnShutter.classList.toggle('video', m === 'video');
+      updateShutter();
     }
     modePhotoBtn.addEventListener('click', () => setMode('photo'));
     modeVideoBtn.addEventListener('click', () => setMode('video'));
@@ -1086,10 +1240,15 @@
     document.querySelectorAll('#qualitySeg button').forEach((b) => b.addEventListener('click', () => {
       quality = +b.dataset.q; syncSettingsUI(); savePrefs();
     }));
-    $('btnSettings').addEventListener('click', () => { qualityAtOpen = quality; settingsPanel.classList.add('active'); });
-    $('btnCloseSettings').addEventListener('click', () => {
+    function closeSettings() {
       settingsPanel.classList.remove('active');
       if (quality !== qualityAtOpen && !recorder) startCamera();
+    }
+    $('btnSettings').addEventListener('click', () => { qualityAtOpen = quality; settingsPanel.classList.add('active'); });
+    $('btnCloseSettings').addEventListener('click', closeSettings);
+    settingsPanel.addEventListener('click', (e) => { if (e.target === settingsPanel) closeSettings(); });
+    $('btnResetImage').addEventListener('click', () => {
+      brightness = 1.15; contrast = 1.1; syncSettingsUI(); applyVideoFilter(); savePrefs();
     });
 
     // ---------- siklus hidup halaman ----------
