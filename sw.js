@@ -1,16 +1,18 @@
-const CACHE_NAME = 'kamera-ts-v2';
+const CACHE_NAME = 'kamera-ts-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon.svg'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS.map(url => cache.add(url).catch(() => {}))
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -25,6 +27,9 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  if (e.request.url.startsWith('blob:') || e.request.destination === 'video') {
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => cached || fetch(e.request).catch(() => caches.match('./index.html')))
   );
