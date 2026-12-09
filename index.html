@@ -483,6 +483,17 @@
       return lines;
     }
 
+    function updateThumb() {
+      if (photos.length === 0) {
+        galleryThumb.classList.remove('has-photo');
+        photoCount.textContent = '0';
+        return;
+      }
+      thumbImg.src = photos[0].dataUrl;
+      galleryThumb.classList.add('has-photo');
+      photoCount.textContent = photos.length;
+    }
+
     btnShutter.addEventListener('click', async () => {
       if (!stream || video.videoWidth === 0) {
         await startCamera();
@@ -560,17 +571,13 @@
       }
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-      const name = `kamera-${Date.now()}.jpg`;
+      const d = new Date();
+      const name = `IMG_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}.jpg`;
 
+      // Simpan ke gallery internal app + auto download (langsung ke folder Download)
+      photos.unshift({ dataUrl, name, selected: false });
+      updateThumb();
       downloadDataUrl(dataUrl, name);
-
-      photos.unshift({ dataUrl, name, time: liveTime.textContent });
-      if (photos.length > 50) photos.pop();
-
-      thumbImg.src = dataUrl;
-      galleryThumb.classList.add('has-photo');
-      photoCount.textContent = photos.length;
-
       showToast('Foto tersimpan');
     });
 
@@ -587,17 +594,20 @@
 
       photos.forEach((p, idx) => {
         const div = document.createElement('div');
-        div.className = 'gallery-item';
+        div.className = 'gallery-item' + (p.selected ? ' selected' : '');
         div.innerHTML = `<img src="${p.dataUrl}" alt="" /><div class="check">✓</div>`;
-        div.addEventListener('click', () => div.classList.toggle('selected'));
+        div.addEventListener('click', () => {
+          p.selected = !p.selected;
+          div.classList.toggle('selected');
+        });
         galleryGrid.appendChild(div);
       });
     }
 
     document.getElementById('btnSelectAll').addEventListener('click', () => {
-      const items = galleryGrid.querySelectorAll('.gallery-item');
-      const allSelected = [...items].every(i => i.classList.contains('selected'));
-      items.forEach(i => i.classList.toggle('selected', !allSelected));
+      const allSelected = photos.every(p => p.selected);
+      photos.forEach(p => p.selected = !allSelected);
+      renderGallery();
     });
 
     document.getElementById('btnDownloadAll').addEventListener('click', () => {
@@ -607,12 +617,9 @@
     });
 
     document.getElementById('btnDownloadSelected').addEventListener('click', () => {
-      const selected = [...galleryGrid.querySelectorAll('.gallery-item.selected')];
+      const selected = photos.filter(p => p.selected);
       if (!selected.length) return showToast('Pilih foto dulu');
-      selected.forEach((el, i) => {
-        const idx = [...galleryGrid.children].indexOf(el);
-        setTimeout(() => downloadDataUrl(photos[idx].dataUrl, photos[idx].name), i * 300);
-      });
+      selected.forEach((p, i) => setTimeout(() => downloadDataUrl(p.dataUrl, p.name), i * 300));
       showToast(`Download ${selected.length} foto`);
     });
 
