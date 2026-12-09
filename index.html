@@ -267,6 +267,55 @@
     .viewer .vbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: max(12px, var(--sab)); }
     .viewer .vbody img, .viewer .vbody video { max-width: 100%; max-height: 100%; object-fit: contain; }
 
+    /* ---------- Tata letak: layar penuh / kotak ---------- */
+    #app { --si: var(--sat); }
+    #app.layout-box { --si: 0px; }
+    .fab {
+      position: absolute; z-index: 30; top: calc(var(--si) + 12px); right: max(12px, var(--sar));
+      background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .layout-box .fab { top: calc(max(10px, var(--sat)) + 12px); right: calc(max(10px, var(--sar)) + 12px); }
+    .layout-full .stage-wrap { position: absolute; inset: 0; padding: 0; }
+    .layout-full .stage { border-radius: 0; box-shadow: none; width: 100%; height: 100%; }
+    .layout-box .stage-wrap { padding-top: max(10px, var(--sat)); }
+    .layout-full .dock {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; padding-top: 40px; pointer-events: none;
+      background: linear-gradient(to top, rgba(0,0,0,.8), rgba(0,0,0,.5) 55%, transparent);
+    }
+    .layout-full .dock button, .layout-full .modes { pointer-events: auto; }
+    .stage .chip {
+      display: none; flex: none; position: absolute; z-index: 6; left: 50%; top: calc(var(--si) + 14px);
+      transform: translateX(-50%); background: var(--glass-strong);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .stage .chip.rec { display: flex; background: rgba(58,17,20,.88); }
+    .zoom-hud { top: calc(var(--si) + 66px); }
+    .toast { top: calc(var(--si) + 12px); }
+    .stage-bottom {
+      position: absolute; z-index: 3; left: 12px; right: calc(var(--dock-w, 0px) + 12px); bottom: calc(var(--stamp-h, 0px) + 22px);
+      display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none;
+    }
+    .stage-bottom .zoombar {
+      align-self: center; pointer-events: auto; background: var(--glass-strong);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    }
+    .layout-full .stage-bottom { bottom: calc(var(--dock-h, 0px) + 12px); }
+    .stamp { position: absolute; left: 12px; bottom: 12px; z-index: 5; max-width: min(calc(100% - 24px), 440px); }
+    .layout-full .stamp { bottom: max(12px, var(--sab)); }
+    .stage-bottom { display: none !important; } /* zoom lewat cubit dua jari */
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border-radius: 14px;
+      background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); text-align: left;
+    }
+    .tile svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tile b { font-size: 14px; font-weight: 650; }
+    .tile small { font-size: 12px; color: var(--mute); margin-top: -6px; }
+    .tile.active { background: var(--warn); color: #1a1300; box-shadow: 0 0 0 3px rgba(251,191,36,.2); }
+    .tile.active small { color: rgba(26,19,0,.7); }
+    .statusrow { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #d8d8de; }
+
     /* ---------- Layar lebar (desktop / tablet): bingkai ponsel di tengah ---------- */
     @media (min-width: 720px) and (min-height: 561px) {
       body { display: flex; justify-content: center; background: #000; }
@@ -275,16 +324,16 @@
 
     /* ---------- Layar landscape (HP miring) ---------- */
     @media (orientation: landscape) and (max-height: 560px) {
-      #app { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
-      .topbar { grid-column: 1; grid-row: 1; padding: 8px 10px 6px max(14px, var(--sal)); }
-      .stage-wrap { grid-column: 1; grid-row: 2; padding: 0 10px 10px max(14px, var(--sal)); }
-      .dock { grid-column: 2; grid-row: 1 / 3; flex-direction: row; align-items: center; gap: 14px; padding: 8px max(14px, var(--sar)) max(8px, var(--sab)) 4px; }
-      .zoombar { flex-direction: column; border-radius: 20px; }
-      .zoombar button { height: 32px; min-width: 46px; }
+      #app.layout-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+      .layout-box .stage-wrap { grid-column: 1; padding: 10px 10px 10px max(14px, var(--sal)); }
+      .layout-box .dock { grid-column: 2; }
+      .dock { flex-direction: row; align-items: center; gap: 14px; padding: 8px max(14px, var(--sar)) max(8px, var(--sab)) 8px; }
+      .layout-full .dock { left: auto; top: 0; bottom: 0; right: 0; padding: 8px max(14px, var(--sar)) max(8px, var(--sab)) 40px; background: linear-gradient(to left, rgba(0,0,0,.78), rgba(0,0,0,.45) 60%, transparent); }
       .modes { flex-direction: column; border-radius: 16px; }
       .modes button { padding: 6px 14px; }
       .controls { width: auto; max-width: none; flex-direction: column; gap: 14px; padding: 0; }
-      .zoom-hud { top: 10px; }
+      .stage-bottom .zoombar button { height: 32px; }
+      .layout-full .stage-bottom { bottom: calc(var(--stamp-h, 0px) + 22px); }
       .sheet { max-height: 94%; }
     }
     @media (max-width: 360px) {
@@ -299,20 +348,7 @@
   </style>
 </head>
 <body>
-  <div id="app">
-    <header class="topbar">
-      <button class="ibtn" id="btnFlash" aria-label="Flash">
-        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-      </button>
-      <div class="chip" id="status"><span class="dot"></span><span id="statusText">Menyiapkan…</span><span class="gps busy" id="gpsDot" title="Status lokasi"></span></div>
-      <button class="ibtn" id="btnLevel" aria-label="Garis lurus">
-        <svg viewBox="0 0 24 24"><path d="M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3"/></svg>
-      </button>
-      <button class="ibtn" id="btnSettings" aria-label="Pengaturan">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-      </button>
-    </header>
-
+  <div id="app" class="layout-full">
     <main class="stage-wrap" id="stageWrap">
       <div class="stage" id="stage">
         <video id="video" autoplay playsinline muted></video>
@@ -327,6 +363,10 @@
           <div id="stageMsgText">Membuka kamera…</div>
           <button class="retry" id="btnRetryCam">Buka kamera</button>
         </div>
+        <div class="chip" id="status"><span class="dot"></span><span id="statusText">Menyiapkan…</span></div>
+        <div class="stage-bottom">
+        <div class="zoombar" id="zoomBar"></div>
+        </div>
         <div class="stamp">
           <div class="s-time" id="liveTime">--:--:--</div>
           <div class="s-addr" id="liveAddr">Memperbarui lokasi…</div>
@@ -338,9 +378,12 @@
       <div class="toast" id="toast"></div>
     </main>
 
+    <button class="ibtn fab" id="btnSettings" aria-label="Pengaturan">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+
     <footer class="dock">
       <div class="dock-top">
-        <div class="zoombar" id="zoomBar"></div>
         <div class="modes">
           <button id="modePhoto" class="on">Foto</button>
           <button id="modeVideo">Video</button>
@@ -369,6 +412,32 @@
           <button class="sheet-done" id="btnCloseSettings">Selesai</button>
         </div>
         <div class="sheet-body">
+          <section class="card">
+            <h3>Tata letak kamera</h3>
+            <div class="seg" id="layoutSeg">
+              <button data-l="full">Layar penuh</button>
+              <button data-l="box">Kotak</button>
+            </div>
+            <div class="hint">Layar penuh: kamera memenuhi seluruh layar, hasil foto mengikuti bentuk layar. Kotak: kamera berbingkai sesuai rasio asli sensor.</div>
+          </section>
+          <section class="card">
+            <h3>Kamera</h3>
+            <div class="tiles">
+              <button class="tile" id="btnFlash" aria-label="Flash">
+                <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+                <b>Flash</b><small id="flashState">Mati</small>
+              </button>
+              <button class="tile" id="btnLevel" aria-label="Garis lurus">
+                <svg viewBox="0 0 24 24"><path d="M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3"/></svg>
+                <b>Garis lurus</b><small id="levelState">Garis</small>
+              </button>
+            </div>
+          </section>
+          <section class="card">
+            <h3>Status</h3>
+            <div class="statusrow"><span class="gps busy" id="gpsDot"></span><span id="statusMirror">Menyiapkan…</span></div>
+            <div class="hint">Titik hijau = lokasi GPS siap. Kuning = sedang mencari. Merah = gagal.</div>
+          </section>
           <section class="card">
             <h3>Resolusi kamera</h3>
             <div class="seg" id="qualitySeg">
@@ -459,6 +528,7 @@
     let lat = null, lng = null, acc = null, fullAddress = 'Memperbarui lokasi…';
     let locBusy = false, locSeq = 0, watchId = null, geoRef = null;
     let brightness = 1.15, contrast = 1.1, quality = 1080, qualityAtOpen = 1080;
+    let layout = 'full', dockH = 0;
     let media = [];
     let timeText = '', stampVer = 0, stampCache = null;
     let levelMode = 1; // 0 mati, 1 garis lurus, 2 garis lurus + grid
@@ -482,7 +552,7 @@
       toastEl.textContent = msg; toastEl.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
     }
-    function setStatus(t) { statusText.textContent = t; }
+    function setStatus(t) { statusText.textContent = t; const m = $('statusMirror'); if (m) m.textContent = t; }
     const pad2 = (n) => String(n).padStart(2, '0');
 
     function loadPrefs() {
@@ -491,12 +561,13 @@
         if (p.brightness) brightness = p.brightness;
         if (p.contrast) contrast = p.contrast;
         if (QMAP[p.quality]) quality = p.quality;
+        if (p.layout === 'full' || p.layout === 'box') layout = p.layout;
         if (typeof p.ultraPref === 'string') ultraPref = p.ultraPref;
       } catch {}
       qualityAtOpen = quality;
     }
     function savePrefs() {
-      try { localStorage.setItem('kts_prefs_v2', JSON.stringify({ brightness, contrast, quality, ultraPref })); } catch {}
+      try { localStorage.setItem('kts_prefs_v2', JSON.stringify({ brightness, contrast, quality, ultraPref, layout })); } catch {}
     }
 
     // ---------- waktu ----------
@@ -510,7 +581,28 @@
     setInterval(tick, 1000); tick();
 
     // ---------- tata letak: kotak kamera mengikuti rasio video (WYSIWYG) ----------
+    const appEl = $('app'), dockEl = document.querySelector('.dock');
+    const landMQ = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+    function measureDock() {
+      let h = 0, w = 0;
+      if (layout === 'full') { if (landMQ.matches) w = dockEl.offsetWidth; else h = dockEl.offsetHeight; }
+      appEl.style.setProperty('--dock-h', h + 'px'); appEl.style.setProperty('--dock-w', w + 'px');
+      dockH = h; stampVer++;
+    }
+    function cropSize() {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (layout !== 'full' || !stage.clientWidth || !stage.clientHeight || !vw) return { cw: vw, ch: vh };
+      const a = stage.clientWidth / stage.clientHeight, va = vw / vh;
+      return a < va ? { cw: vh * a, ch: vh } : { cw: vw, ch: vw / a };
+    }
+    function applyLayout() {
+      appEl.classList.toggle('layout-full', layout === 'full');
+      appEl.classList.toggle('layout-box', layout === 'box');
+      document.querySelectorAll('#layoutSeg button').forEach((b) => b.classList.toggle('on', b.dataset.l === layout));
+      measureDock(); fitStage();
+    }
     function fitStage() {
+      if (layout === 'full') { stage.style.width = '100%'; stage.style.height = '100%'; return; }
       const vw = video.videoWidth || 3, vh = video.videoHeight || 4;
       const cs = getComputedStyle(stageWrap);
       const aw = stageWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -520,7 +612,11 @@
       stage.style.width = Math.floor(vw * s) + 'px';
       stage.style.height = Math.floor(vh * s) + 'px';
     }
-    window.addEventListener('resize', fitStage);
+    window.addEventListener('resize', () => { measureDock(); fitStage(); });
+    if (window.ResizeObserver) {
+      new ResizeObserver(measureDock).observe(dockEl);
+      new ResizeObserver(() => appEl.style.setProperty('--stamp-h', document.querySelector('.stamp').offsetHeight + 'px')).observe(document.querySelector('.stamp'));
+    }
     video.addEventListener('resize', fitStage);
     fitStage();
 
@@ -797,7 +893,7 @@
       const caps = track && track.getCapabilities ? track.getCapabilities() : {};
       if (!caps.torch) { toast('Flash tidak didukung kamera ini'); return; }
       flashOn = !flashOn;
-      btnFlash.classList.toggle('active', flashOn);
+      btnFlash.classList.toggle('active', flashOn); $('flashState').textContent = flashOn ? 'Menyala' : 'Mati';
       applyFlash();
     });
     btnFlip.addEventListener('click', () => {
@@ -970,6 +1066,7 @@
       stage.classList.toggle('show-level', levelMode >= 1);
       stage.classList.toggle('show-grid', levelMode === 2);
       btnLevel.classList.toggle('active', levelMode > 0);
+      $('levelState').textContent = ['Mati', 'Garis', 'Garis + grid'][levelMode];
     }
     btnLevel.addEventListener('click', () => {
       levelMode = (levelMode + 1) % 3;
@@ -985,8 +1082,9 @@
     // ---------- gambar + stempel ----------
     function drawFrame(g, w, h) {
       const vw = video.videoWidth, vh = video.videoHeight;
-      let sx = 0, sy = 0, sw = vw, sh = vh;
-      if (!hwZoom && zoom > 1) { sw = vw / zoom; sh = vh / zoom; sx = (vw - sw) / 2; sy = (vh - sh) / 2; }
+      const cz = cropSize();
+      let sw = cz.cw, sh = cz.ch, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+      if (!hwZoom && zoom > 1) { const nw = sw / zoom, nh = sh / zoom; sx += (sw - nw) / 2; sy += (sh - nh) / 2; sw = nw; sh = nh; }
       g.save();
       if (activeFacing === 'user') { g.translate(w, 0); g.scale(-1, 1); }
       if (CTX_FILTER && (brightness !== 1 || contrast !== 1)) g.filter = `brightness(${brightness}) contrast(${contrast})`;
@@ -1123,7 +1221,7 @@
     function takePhoto() {
       if (!streamReady || !video.videoWidth) { startCamera(); return; }
       if (flashOn) { flashOverlay.classList.add('on'); setTimeout(() => flashOverlay.classList.remove('on'), 90); }
-      const w = video.videoWidth, h = video.videoHeight;
+      const cz = cropSize(); const w = Math.round(cz.cw), h = Math.round(cz.ch);
       photoCanvas.width = w; photoCanvas.height = h;
       drawFrame(photoCtx, w, h);
       if (!CTX_FILTER && (brightness !== 1 || contrast !== 1)) applyLUT(photoCtx, w, h);
@@ -1145,7 +1243,7 @@
     async function startRecording() {
       if (recorder || !streamReady) return;
       if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast('Browser ini belum mendukung rekam video'); return; }
-      const vw = video.videoWidth, vh = video.videoHeight;
+      const cz = cropSize(); const vw = cz.cw, vh = cz.ch;
       const sc = Math.min(1, 1920 / Math.max(vw, vh));
       const W = Math.round(vw * sc / 2) * 2, H = Math.round(vh * sc / 2) * 2;
       recCanvas = document.createElement('canvas'); recCanvas.width = W; recCanvas.height = H;
@@ -1240,6 +1338,9 @@
     document.querySelectorAll('#qualitySeg button').forEach((b) => b.addEventListener('click', () => {
       quality = +b.dataset.q; syncSettingsUI(); savePrefs();
     }));
+    document.querySelectorAll('#layoutSeg button').forEach((b) => b.addEventListener('click', () => {
+      layout = b.dataset.l; applyLayout(); savePrefs();
+    }));
     function closeSettings() {
       settingsPanel.classList.remove('active');
       if (quality !== qualityAtOpen && !recorder) startCamera();
@@ -1257,7 +1358,7 @@
       else startCamera();
     });
 
-    loadPrefs(); syncSettingsUI();
+    loadPrefs(); syncSettingsUI(); applyLayout();
     startCamera();
 
     if ('serviceWorker' in navigator) {
