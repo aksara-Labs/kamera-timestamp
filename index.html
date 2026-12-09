@@ -365,7 +365,6 @@
       statusEl.textContent = 'Membuka kamera...';
       btnShutter.disabled = true;
 
-      // Progressive constraints: coba resolusi tinggi dulu, lalu turun
       const tries = [
         { video: { facingMode: { exact: facingMode }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false },
         { video: { facingMode: { exact: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
@@ -410,7 +409,6 @@
       video.srcObject = stream;
       track = stream.getVideoTracks()[0];
 
-      // Tunggu metadata + paksa play (penting untuk PWA standalone)
       await new Promise(r => {
         if (video.readyState >= 2) return r();
         video.onloadedmetadata = () => r();
@@ -461,6 +459,30 @@
       document.body.removeChild(a);
     }
 
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const test = current ? current + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current); current = word;
+        } else current = test;
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
     btnShutter.addEventListener('click', async () => {
       if (!stream || video.videoWidth === 0) {
         await startCamera();
@@ -487,7 +509,6 @@
         ctx.drawImage(video, 0, 0, w, h);
       }
 
-      // Apply brightness/contrast on pixels
       const imageData = ctx.getImageData(0, 0, w, h);
       const d = imageData.data;
       for (let i = 0; i < d.length; i += 4) {
@@ -497,47 +518,55 @@
       }
       ctx.putImageData(imageData, 0, 0);
 
-      // Stamp overlay
-      const boxW = Math.min(w * 0.82, 520);
-      const lineH = Math.max(18, Math.floor(w * 0.028));
-      const boxH = lineH * 3.8 + 28;
-      const pad = 18;
-      const x = pad, y = h - boxH - pad;
+      // Stamp: waktu + alamat lengkap (multi-line) + koordinat
+      const pad = Math.max(14, Math.floor(w * 0.02));
+      const boxW = Math.min(w * 0.88, 560);
+      const timeSize = Math.max(15, Math.floor(w * 0.030));
+      const addrSize = Math.max(12, Math.floor(w * 0.023));
+      const coordSize = Math.max(11, Math.floor(w * 0.019));
+      const lineH = Math.max(16, Math.floor(w * 0.026));
 
-      ctx.fillStyle = 'rgba(0,0,0,0.62)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 14);
-      else { ctx.rect(x, y, boxW, boxH); }
+      ctx.font = `400 ${addrSize}px -apple-system, system-ui, sans-serif`;
+      const addrLines = wrapText(ctx, fullAddress || 'Lokasi tidak tersedia', boxW - 28).slice(0, 4);
+      const hasCoord = !!(lat && lng);
+
+      const boxH = 14 + timeSize + 6 + (addrLines.length * lineH) + (hasCoord ? lineH + 4 : 0) + 14;
+      const x = pad;
+      const y = h - boxH - pad;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      roundRect(ctx, x, y, boxW, boxH, 14);
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `600 ${lineH + 2}px -apple-system, system-ui, sans-serif`;
-      ctx.fillText(liveTime.textContent, x + 14, y + lineH + 10);
+      ctx.textBaseline = 'top';
+      let ty = y + 12;
 
-      ctx.fillStyle = '#c8f5d4';
-      ctx.font = `400 ${lineH - 1}px -apple-system, system-ui, sans-serif`;
-      const addrLines = wrapText(fullAddress, boxW - 28, ctx);
-      addrLines.forEach((line, i) => {
-        ctx.fillText(line, x + 14, y + lineH * 2 + 18 + i * (lineH - 2));
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${timeSize}px -apple-system, system-ui, sans-serif`;
+      ctx.fillText(liveTime.textContent, x + 14, ty);
+      ty += timeSize + 6;
+
+      ctx.fillStyle = '#b8f0c8';
+      ctx.font = `400 ${addrSize}px -apple-system, system-ui, sans-serif`;
+      addrLines.forEach(line => {
+        ctx.fillText(line, x + 14, ty);
+        ty += lineH;
       });
 
-      if (lat && lng) {
+      if (hasCoord) {
         ctx.fillStyle = '#9ca3af';
-        ctx.font = `400 ${lineH - 3}px -apple-system, system-ui, sans-serif`;
-        ctx.fillText(`${lat}, ${lng}`, x + 14, y + boxH - 12);
+        ctx.font = `400 ${coordSize}px -apple-system, system-ui, sans-serif`;
+        ctx.fillText(`${lat}, ${lng}`, x + 14, ty + 2);
       }
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
       const name = `kamera-${Date.now()}.jpg`;
 
-      // Auto download
       downloadDataUrl(dataUrl, name);
 
-      // Add to gallery
       photos.unshift({ dataUrl, name, time: liveTime.textContent });
       if (photos.length > 50) photos.pop();
 
-      // Update thumb
       thumbImg.src = dataUrl;
       galleryThumb.classList.add('has-photo');
       photoCount.textContent = photos.length;
@@ -545,24 +574,6 @@
       showToast('Foto tersimpan');
     });
 
-    function wrapText(text, maxWidth, ctx) {
-      const words = text.split(' ');
-      const lines = [];
-      let current = '';
-      for (const word of words) {
-        const test = current ? current + ' ' + word : word;
-        if (ctx.measureText(test).width > maxWidth && current) {
-          lines.push(current);
-          current = word;
-        } else {
-          current = test;
-        }
-      }
-      if (current) lines.push(current);
-      return lines.slice(0, 2);
-    }
-
-    // Gallery
     galleryThumb.addEventListener('click', () => {
       renderGallery();
       galleryPanel.classList.add('active');
@@ -607,7 +618,6 @@
 
     document.getElementById('btnRetryCam')?.addEventListener('click', () => startCamera());
 
-    // Start
     updateLocation();
     startCamera();
     applyVideoFilter();
