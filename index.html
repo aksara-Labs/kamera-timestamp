@@ -180,6 +180,7 @@
           </svg>
         </button>
         <div class="status" id="status">Menyiapkan...</div>
+        <button id="btnRetryCam" style="display:none;margin-left:10px;padding:6px 12px;border:none;border-radius:16px;background:#22c55e;color:#000;font-size:12px;font-weight:600;">Buka Kamera</button>
         <button class="btn-icon" id="btnSettings" title="Pengaturan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
@@ -357,26 +358,79 @@
     }
 
     async function startCamera() {
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-          audio: false
-        });
-        video.srcObject = stream;
-        track = stream.getVideoTracks()[0];
-        btnShutter.disabled = false;
-        statusEl.textContent = facingMode === 'environment' ? 'Kamera belakang' : 'Kamera depan';
-
-        if (facingMode === 'user') video.classList.add('mirrored');
-        else video.classList.remove('mirrored');
-
-        applyVideoFilter();
-        applyFlash();
-      } catch (e) {
-        statusEl.textContent = 'Kamera gagal';
-        showToast('Izinkan akses kamera');
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
       }
+      statusEl.textContent = 'Membuka kamera...';
+      btnShutter.disabled = true;
+
+      // Progressive constraints: coba resolusi tinggi dulu, lalu turun
+      const tries = [
+        { video: { facingMode: { exact: facingMode }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false },
+        { video: { facingMode: { exact: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+        { video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: facingMode }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      let lastErr = null;
+      for (const c of tries) {
+        try {
+          const race = Promise.race([
+            navigator.mediaDevices.getUserMedia(c),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))
+          ]);
+          stream = await race;
+          break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+
+      if (!stream) {
+        const n = (lastErr && lastErr.name) || '';
+        if (n === 'NotAllowedError' || n === 'PermissionDeniedError') {
+          statusEl.textContent = 'Izin kamera ditolak';
+          showToast('Settings → Site settings → Camera → Allow');
+        } else if (n === 'NotFoundError') {
+          statusEl.textContent = 'Kamera tidak ditemukan';
+        } else if (n === 'NotReadableError') {
+          statusEl.textContent = 'Kamera dipakai aplikasi lain';
+        } else {
+          statusEl.textContent = 'Kamera gagal';
+          showToast('Tap tombol shutter untuk coba lagi');
+        }
+        const help = document.getElementById('btnRetryCam');
+        if (help) help.style.display = 'block';
+        return;
+      }
+
+      video.srcObject = stream;
+      track = stream.getVideoTracks()[0];
+
+      // Tunggu metadata + paksa play (penting untuk PWA standalone)
+      await new Promise(r => {
+        if (video.readyState >= 2) return r();
+        video.onloadedmetadata = () => r();
+        setTimeout(r, 2500);
+      });
+      try { await video.play(); } catch (e) {}
+
+      const settings = track.getSettings ? track.getSettings() : {};
+      const res = settings.width && settings.height ? `${settings.width}×${settings.height}` : '';
+      statusEl.textContent = (facingMode === 'environment' ? 'Kamera belakang' : 'Kamera depan') + (res ? ' · ' + res : '');
+
+      if (facingMode === 'user') video.classList.add('mirrored');
+      else video.classList.remove('mirrored');
+
+      btnShutter.disabled = false;
+      applyVideoFilter();
+      applyFlash();
+
+      const help = document.getElementById('btnRetryCam');
+      if (help) help.style.display = 'none';
     }
 
     async function applyFlash() {
@@ -407,8 +461,11 @@
       document.body.removeChild(a);
     }
 
-    btnShutter.addEventListener('click', () => {
-      if (!stream || video.videoWidth === 0) return;
+    btnShutter.addEventListener('click', async () => {
+      if (!stream || video.videoWidth === 0) {
+        await startCamera();
+        return;
+      }
 
       if (flashOn) {
         flashOverlay.classList.add('on');
@@ -449,7 +506,8 @@
 
       ctx.fillStyle = 'rgba(0,0,0,0.62)';
       ctx.beginPath();
-      ctx.roundRect(x, y, boxW, boxH, 14);
+      if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 14);
+      else { ctx.rect(x, y, boxW, boxH); }
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
@@ -546,6 +604,8 @@
       });
       showToast(`Download ${selected.length} foto`);
     });
+
+    document.getElementById('btnRetryCam')?.addEventListener('click', () => startCamera());
 
     // Start
     updateLocation();
